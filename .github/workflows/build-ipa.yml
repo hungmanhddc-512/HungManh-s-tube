@@ -2,16 +2,32 @@ name: Build Hung Manh's Tube IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner to use"
+        required: false
+        default: "macos-26"
+        type: choice
+        options:
+          - macos-26
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-ipa:
-    runs-on: macos-15
-
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Build unsigned HungManhsTube.app
         run: |
@@ -41,3 +57,65 @@ jobs:
           name: HungManhsTube-IPA
           path: HungManhsTube-unsigned.ipa
           retention-days: 30
+
+      - name: Publish IPA to Latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest \
+              --title "Hung Manh's Tube (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone. Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
+          fi
+          gh release upload latest HungManhsTube-unsigned.ipa --clobber
+
+  build-ipa-fallback:
+    needs: build-ipa
+    if: failure()
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned HungManhsTube.app (Intel fallback)
+        run: |
+          xcodebuild \
+            -project HungManhsTube.xcodeproj \
+            -scheme HungManhsTube \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Package unsigned IPA
+        run: |
+          test -d build/Build/Products/Release-iphoneos/HungManhsTube.app
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HungManhsTube.app Payload/HungManhsTube.app
+          zip -qry HungManhsTube-unsigned.ipa Payload
+          ls -lh HungManhsTube-unsigned.ipa
+
+      - name: Upload Hung Manh's Tube IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HungManhsTube-IPA
+          path: HungManhsTube-unsigned.ipa
+          retention-days: 30
+
+      - name: Publish IPA to Latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest \
+              --title "Hung Manh's Tube (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone. Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
+          fi
+          gh release upload latest HungManhsTube-unsigned.ipa --clobber
