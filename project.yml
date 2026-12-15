@@ -1,0 +1,23 @@
+name: HungManhsTube
+options:
+  bundleIdPrefix: com.hungmanhstube
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  HungManhsTube:
+    type: application
+    platform: iOS
+    sources:
+      - path: HungManhsTube
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: HungManhsTube/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.hungmanhstube.ios
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME: AccentColor

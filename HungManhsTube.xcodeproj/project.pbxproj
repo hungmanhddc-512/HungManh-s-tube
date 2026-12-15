@@ -1,0 +1,323 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000010000000000000001 /* HungManhsTubeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* HungManhsTubeApp.swift */; };
+		B10000010000000000000002 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000002 /* AppSettings.swift */; };
+		B10000010000000000000003 /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000003 /* AudioSessionManager.swift */; };
+		B10000010000000000000004 /* AdBlockRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000004 /* AdBlockRules.swift */; };
+		B10000010000000000000005 /* YouTubeScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000005 /* YouTubeScripts.swift */; };
+		B10000010000000000000006 /* SponsorBlockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000006 /* SponsorBlockService.swift */; };
+		B10000010000000000000007 /* YouTubeWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000007 /* YouTubeWebView.swift */; };
+		B10000010000000000000008 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000008 /* ContentView.swift */; };
+		B10000010000000000000009 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000009 /* SettingsView.swift */; };
+		B1000001000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000A /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B20000010000000000000000 /* HungManhsTube.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HungManhsTube.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000010000000000000001 /* HungManhsTubeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HungManhsTubeApp.swift; sourceTree = "<group>"; };
+		B20000010000000000000002 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		B20000010000000000000003 /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionManager.swift; sourceTree = "<group>"; };
+		B20000010000000000000004 /* AdBlockRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdBlockRules.swift; sourceTree = "<group>"; };
+		B20000010000000000000005 /* YouTubeScripts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeScripts.swift; sourceTree = "<group>"; };
+		B20000010000000000000006 /* SponsorBlockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SponsorBlockService.swift; sourceTree = "<group>"; };
+		B20000010000000000000007 /* YouTubeWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeWebView.swift; sourceTree = "<group>"; };
+		B20000010000000000000008 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B20000010000000000000009 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B2000001000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B2000001000000000000000B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B40000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				B40000010000000000000002 /* HungManhsTube */,
+				B40000010000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B40000010000000000000002 /* HungManhsTube */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000001 /* HungManhsTubeApp.swift */,
+				B40000010000000000000003 /* Models */,
+				B40000010000000000000004 /* Services */,
+				B40000010000000000000005 /* WebView */,
+				B40000010000000000000006 /* Views */,
+				B2000001000000000000000A /* Assets.xcassets */,
+				B2000001000000000000000B /* Info.plist */,
+			);
+			path = HungManhsTube;
+			sourceTree = "<group>";
+		};
+		B40000010000000000000003 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000002 /* AppSettings.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		B40000010000000000000004 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000003 /* AudioSessionManager.swift */,
+				B20000010000000000000004 /* AdBlockRules.swift */,
+				B20000010000000000000005 /* YouTubeScripts.swift */,
+				B20000010000000000000006 /* SponsorBlockService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		B40000010000000000000005 /* WebView */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000007 /* YouTubeWebView.swift */,
+			);
+			path = WebView;
+			sourceTree = "<group>";
+		};
+		B40000010000000000000006 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000008 /* ContentView.swift */,
+				B20000010000000000000009 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		B40000010000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000000 /* HungManhsTube.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B50000010000000000000001 /* HungManhsTube */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B80000010000000000000002 /* Build configuration list for PBXNativeTarget "HungManhsTube" */;
+			buildPhases = (
+				B60000010000000000000001 /* Sources */,
+				B30000010000000000000001 /* Frameworks */,
+				B60000010000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HungManhsTube;
+			productName = HungManhsTube;
+			productReference = B20000010000000000000000 /* HungManhsTube.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B70000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B50000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = B80000010000000000000001 /* Build configuration list for PBXProject "HungManhsTube" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = vi;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				vi,
+				Base,
+			);
+			mainGroup = B40000010000000000000001;
+			productRefGroup = B40000010000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B50000010000000000000001 /* HungManhsTube */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B60000010000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000001000000000000000A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B60000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000010000000000000001 /* HungManhsTubeApp.swift in Sources */,
+				B10000010000000000000002 /* AppSettings.swift in Sources */,
+				B10000010000000000000003 /* AudioSessionManager.swift in Sources */,
+				B10000010000000000000004 /* AdBlockRules.swift in Sources */,
+				B10000010000000000000005 /* YouTubeScripts.swift in Sources */,
+				B10000010000000000000006 /* SponsorBlockService.swift in Sources */,
+				B10000010000000000000007 /* YouTubeWebView.swift in Sources */,
+				B10000010000000000000008 /* ContentView.swift in Sources */,
+				B10000010000000000000009 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B90000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B90000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B90000010000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HungManhsTube/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hungmanhstube.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B90000010000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HungManhsTube/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hungmanhstube.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B80000010000000000000001 /* Build configuration list for PBXProject "HungManhsTube" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B90000010000000000000001 /* Debug */,
+				B90000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B80000010000000000000002 /* Build configuration list for PBXNativeTarget "HungManhsTube" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B90000010000000000000003 /* Debug */,
+				B90000010000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B70000010000000000000001 /* Project object */;
+}

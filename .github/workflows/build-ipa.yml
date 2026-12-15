@@ -1,0 +1,43 @@
+name: Build Hung Manh's Tube IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build unsigned HungManhsTube.app
+        run: |
+          xcodebuild \
+            -project HungManhsTube.xcodeproj \
+            -scheme HungManhsTube \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Package unsigned IPA
+        run: |
+          test -d build/Build/Products/Release-iphoneos/HungManhsTube.app
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HungManhsTube.app Payload/HungManhsTube.app
+          zip -qry HungManhsTube-unsigned.ipa Payload
+          ls -lh HungManhsTube-unsigned.ipa
+
+      - name: Upload Hung Manh's Tube IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HungManhsTube-IPA
+          path: HungManhsTube-unsigned.ipa
+          retention-days: 30
