@@ -1,6 +1,6 @@
-# Hung Manh's Tube — Xem YouTube không quảng cáo cho iPhone
+# Thanh Phong Vu — Xem YouTube không quảng cáo cho iPhone
 
-Ứng dụng iOS Native viết bằng **SwiftUI + WebKit** dành cho iPhone (iOS 16.0+), hiển thị trên màn hình chính với tên **Hung Manh's Tube**, tích hợp đầy đủ chặn quảng cáo, phát nhạc nền, cửa sổ nổi (PiP), ẩn Shorts và SponsorBlock.
+Ứng dụng iOS Native viết bằng **SwiftUI + WebKit** dành cho iPhone (iOS 16.0+), hiển thị trên màn hình chính với tên **Thanh Phong Vu**, tích hợp đầy đủ chặn quảng cáo, phát nhạc nền, cửa sổ nổi (PiP), ẩn Shorts và SponsorBlock.
 
 ## Tính năng đã tích hợp
 
@@ -38,8 +38,8 @@
 ### Cách 2: Tạo file `.ipa` tự động không cần cài Xcode (GitHub Actions + Sideloadly / AltStore)
 
 1. Đẩy thư mục `HungManhsTube` lên repository GitHub của bạn (Public hoặc Private).
-2. Vào tab **Actions** trên GitHub → chọn workflow **Build Hung Manh's Tube IPA** → bấm **Run workflow**.
-3. Sau 2–3 phút, tải file artifact **HungManhsTube-IPA** (`HungManhsTube-unsigned.ipa`).
+2. Vào tab **Actions** trên GitHub → chọn workflow **Build Thanh Phong Vu IPA** → bấm **Run workflow**.
+3. Sau 2–3 phút, tải file **`ThanhPhongVu-unsigned.ipa`** từ trang **Releases** hoặc mục Artifacts **ThanhPhongVu-IPA**.
 4. Dùng **Sideloadly** hoặc **AltStore / SideStore** để ký và cài file `.ipa` lên iPhone.
 
 ---

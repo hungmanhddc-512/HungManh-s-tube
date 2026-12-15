@@ -1,4 +1,4 @@
-name: Build Hung Manh's Tube IPA
+name: Build Thanh Phong Vu IPA
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Build unsigned HungManhsTube.app
+      - name: Build unsigned app
         run: |
           xcodebuild \
             -project HungManhsTube.xcodeproj \
@@ -48,14 +48,14 @@ jobs:
           test -d build/Build/Products/Release-iphoneos/HungManhsTube.app
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/HungManhsTube.app Payload/HungManhsTube.app
-          zip -qry HungManhsTube-unsigned.ipa Payload
-          ls -lh HungManhsTube-unsigned.ipa
+          zip -qry ThanhPhongVu-unsigned.ipa Payload
+          ls -lh ThanhPhongVu-unsigned.ipa
 
-      - name: Upload Hung Manh's Tube IPA artifact
+      - name: Upload Thanh Phong Vu IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HungManhsTube-IPA
-          path: HungManhsTube-unsigned.ipa
+          name: ThanhPhongVu-IPA
+          path: ThanhPhongVu-unsigned.ipa
           retention-days: 30
 
       - name: Publish IPA to Latest GitHub Release
@@ -64,10 +64,14 @@ jobs:
         run: |
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
-              --title "Hung Manh's Tube (Latest IPA)" \
-              --notes "Bản build tự động mới nhất cho iPhone. Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
+              --title "Thanh Phong Vu (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
+          else
+            gh release edit latest \
+              --title "Thanh Phong Vu (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
           fi
-          gh release upload latest HungManhsTube-unsigned.ipa --clobber
+          gh release upload latest ThanhPhongVu-unsigned.ipa --clobber
 
   build-ipa-fallback:
     needs: build-ipa
@@ -80,7 +84,7 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Build unsigned HungManhsTube.app (Intel fallback)
+      - name: Build unsigned app (fallback)
         run: |
           xcodebuild \
             -project HungManhsTube.xcodeproj \
@@ -99,14 +103,14 @@ jobs:
           test -d build/Build/Products/Release-iphoneos/HungManhsTube.app
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/HungManhsTube.app Payload/HungManhsTube.app
-          zip -qry HungManhsTube-unsigned.ipa Payload
-          ls -lh HungManhsTube-unsigned.ipa
+          zip -qry ThanhPhongVu-unsigned.ipa Payload
+          ls -lh ThanhPhongVu-unsigned.ipa
 
-      - name: Upload Hung Manh's Tube IPA artifact
+      - name: Upload Thanh Phong Vu IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HungManhsTube-IPA
-          path: HungManhsTube-unsigned.ipa
+          name: ThanhPhongVu-IPA
+          path: ThanhPhongVu-unsigned.ipa
           retention-days: 30
 
       - name: Publish IPA to Latest GitHub Release
@@ -115,7 +119,11 @@ jobs:
         run: |
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
-              --title "Hung Manh's Tube (Latest IPA)" \
-              --notes "Bản build tự động mới nhất cho iPhone. Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
+              --title "Thanh Phong Vu (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
+          else
+            gh release edit latest \
+              --title "Thanh Phong Vu (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
           fi
-          gh release upload latest HungManhsTube-unsigned.ipa --clobber
+          gh release upload latest ThanhPhongVu-unsigned.ipa --clobber

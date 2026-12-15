@@ -111,14 +111,14 @@ struct SettingsView: View {
                 } header: {
                     Text("Dữ liệu duyệt web")
                 } footer: {
-                    Text("Xóa cookie, bộ nhớ đệm, cache SponsorBlock và đăng xuất khỏi tài khoản Google trong Hung Manh's Tube.")
+                    Text("Xóa cookie, bộ nhớ đệm, cache SponsorBlock và đăng xuất khỏi tài khoản Google trong Thanh Phong Vu.")
                 }
 
                 Section("Thông tin") {
                     HStack {
                         Text("Ứng dụng")
                         Spacer()
-                        Text("Hung Manh's Tube")
+                        Text("Thanh Phong Vu")
                             .foregroundStyle(.secondary)
                     }
                     HStack {
@@ -129,7 +129,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .navigationTitle("Hung Manh's Tube")
+            .navigationTitle("Thanh Phong Vu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
