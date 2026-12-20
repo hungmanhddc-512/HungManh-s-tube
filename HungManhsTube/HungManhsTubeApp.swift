@@ -57,6 +57,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Larger memory & disk URL cache to speed up repeated thumbnails, scripts and API responses.
+        URLCache.shared = URLCache(
+            memoryCapacity: 32 * 1024 * 1024,
+            diskCapacity: 150 * 1024 * 1024,
+            diskPath: "HungManhsTubeCache"
+        )
         let defaults = UserDefaults.standard
         let bgEnabled = defaults.object(forKey: "backgroundAudioEnabled") as? Bool ?? true
         let pipEnabled = defaults.object(forKey: "pipEnabled") as? Bool ?? true
