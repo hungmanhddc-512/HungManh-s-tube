@@ -1,4 +1,4 @@
-name: Build Thanh Phong Vu IPA
+name: Build Hung Manh's Tube IPA
 
 on:
   workflow_dispatch:
@@ -48,14 +48,16 @@ jobs:
           test -d build/Build/Products/Release-iphoneos/HungManhsTube.app
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/HungManhsTube.app Payload/HungManhsTube.app
-          zip -qry ThanhPhongVu-unsigned.ipa Payload
-          ls -lh ThanhPhongVu-unsigned.ipa
+          # Keep only Vietnamese localization pack to minimize IPA size
+          find Payload/HungManhsTube.app -maxdepth 2 -name "*.lproj" ! -name "vi.lproj" -exec rm -rf {} +
+          zip -qry HungManhsTube-unsigned.ipa Payload
+          ls -lh HungManhsTube-unsigned.ipa
 
-      - name: Upload Thanh Phong Vu IPA artifact
+      - name: Upload Hung Manh's Tube IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ThanhPhongVu-IPA
-          path: ThanhPhongVu-unsigned.ipa
+          name: HungManhsTube-IPA
+          path: HungManhsTube-unsigned.ipa
           retention-days: 30
 
       - name: Publish IPA to Latest GitHub Release
@@ -64,14 +66,14 @@ jobs:
         run: |
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
-              --title "Thanh Phong Vu (Latest IPA)" \
-              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
+              --title "Hùng Mạnh's Tube (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Hùng Mạnh's Tube). Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
           else
             gh release edit latest \
-              --title "Thanh Phong Vu (Latest IPA)" \
-              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
+              --title "Hùng Mạnh's Tube (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Hùng Mạnh's Tube). Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
           fi
-          gh release upload latest ThanhPhongVu-unsigned.ipa --clobber
+          gh release upload latest HungManhsTube-unsigned.ipa --clobber
 
   build-ipa-fallback:
     needs: build-ipa
@@ -103,14 +105,16 @@ jobs:
           test -d build/Build/Products/Release-iphoneos/HungManhsTube.app
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/HungManhsTube.app Payload/HungManhsTube.app
-          zip -qry ThanhPhongVu-unsigned.ipa Payload
-          ls -lh ThanhPhongVu-unsigned.ipa
+          # Keep only Vietnamese localization pack to minimize IPA size
+          find Payload/HungManhsTube.app -maxdepth 2 -name "*.lproj" ! -name "vi.lproj" -exec rm -rf {} +
+          zip -qry HungManhsTube-unsigned.ipa Payload
+          ls -lh HungManhsTube-unsigned.ipa
 
-      - name: Upload Thanh Phong Vu IPA artifact
+      - name: Upload Hung Manh's Tube IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ThanhPhongVu-IPA
-          path: ThanhPhongVu-unsigned.ipa
+          name: HungManhsTube-IPA
+          path: HungManhsTube-unsigned.ipa
           retention-days: 30
 
       - name: Publish IPA to Latest GitHub Release
@@ -119,11 +123,11 @@ jobs:
         run: |
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
-              --title "Thanh Phong Vu (Latest IPA)" \
-              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
+              --title "Hùng Mạnh's Tube (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Hùng Mạnh's Tube). Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
           else
             gh release edit latest \
-              --title "Thanh Phong Vu (Latest IPA)" \
-              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Thanh Phong Vu). Tải file ThanhPhongVu-unsigned.ipa và cài qua Sideloadly / AltStore."
+              --title "Hùng Mạnh's Tube (Latest IPA)" \
+              --notes "Bản build tự động mới nhất cho iPhone (tên hiển thị: Hùng Mạnh's Tube). Tải file HungManhsTube-unsigned.ipa và cài qua Sideloadly / AltStore."
           fi
-          gh release upload latest ThanhPhongVu-unsigned.ipa --clobber
+          gh release upload latest HungManhsTube-unsigned.ipa --clobber
