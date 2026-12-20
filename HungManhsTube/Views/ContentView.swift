@@ -125,7 +125,7 @@ private struct LoadErrorOverlay: View {
                 Image(systemName: "wifi.exclamationmark")
                     .font(.system(size: 40))
                     .foregroundStyle(.red)
-                Text("Không thể tải YouTube")
+                Text("Không thể tải Hùng Mạnh's Tube")
                     .font(.headline)
                 Text(message)
                     .font(.footnote)
