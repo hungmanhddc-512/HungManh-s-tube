@@ -6,6 +6,8 @@ final class AudioSessionManager {
     static let shared = AudioSessionManager()
 
     private var backgroundAudioEnabled = true
+    private var isConfigured = false
+    private var isSessionActive = false
     private var isObservingNotifications = false
 
     private init() {
@@ -13,22 +15,27 @@ final class AudioSessionManager {
     }
 
     func configure(backgroundAudioEnabled: Bool) {
+        if isConfigured && self.backgroundAudioEnabled == backgroundAudioEnabled && (!backgroundAudioEnabled || isSessionActive) {
+            return
+        }
+
         self.backgroundAudioEnabled = backgroundAudioEnabled
         let session = AVAudioSession.sharedInstance()
         do {
             if backgroundAudioEnabled {
-                try session.setCategory(
-                    .playback,
-                    mode: .moviePlayback,
-                    options: [.allowAirPlay, .allowBluetoothA2DP]
-                )
+                // Note: .playback automatically supports AirPlay and Bluetooth A2DP on iOS.
+                // Passing .allowAirPlay / .allowBluetoothA2DP with .playback fails with OSStatus -50.
+                try session.setCategory(.playback, mode: .moviePlayback, options: [])
                 try session.setActive(true)
+                isSessionActive = true
             } else {
                 try session.setCategory(.ambient, mode: .default, options: [])
                 try session.setActive(false, options: .notifyOthersOnDeactivation)
+                isSessionActive = false
             }
+            isConfigured = true
         } catch {
-            print("[HungManhsTube] Failed to configure AVAudioSession: \(error.localizedDescription)")
+            print("[HungManhsTube] Lỗi cấu hình AVAudioSession: \(error.localizedDescription)")
         }
     }
 
@@ -36,14 +43,24 @@ final class AudioSessionManager {
         guard backgroundAudioEnabled else { return }
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(
-                .playback,
-                mode: .moviePlayback,
-                options: [.allowAirPlay, .allowBluetoothA2DP]
-            )
+            if !isConfigured {
+                try session.setCategory(.playback, mode: .moviePlayback, options: [])
+                isConfigured = true
+            }
             try session.setActive(true)
+            isSessionActive = true
         } catch {
-            print("[HungManhsTube] Failed to keep audio session active in background: \(error.localizedDescription)")
+            print("[HungManhsTube] Không thể giữ phiên âm thanh nền: \(error.localizedDescription)")
+        }
+    }
+
+    func deactivateForSleep() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setActive(false, options: .notifyOthersOnDeactivation)
+            isSessionActive = false
+        } catch {
+            print("[HungManhsTube] Lỗi tắt phiên âm thanh khi hẹn giờ kết thúc: \(error.localizedDescription)")
         }
     }
 
