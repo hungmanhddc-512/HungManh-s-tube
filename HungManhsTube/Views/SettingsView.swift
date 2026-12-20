@@ -61,7 +61,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle(isOn: $settings.adBlockEnabled) {
-                        Label("Chặn quảng cáo YouTube", systemImage: "shield.checkered")
+                        Label("Chặn quảng cáo", systemImage: "shield.checkered")
                     }
                     .tint(.green)
 
@@ -178,7 +178,7 @@ struct SettingsView: View {
                     HStack {
                         Text("Phiên bản")
                         Spacer()
-                        Text("1.1.0")
+                        Text("1.2.0")
                             .foregroundStyle(.secondary)
                     }
                 }
