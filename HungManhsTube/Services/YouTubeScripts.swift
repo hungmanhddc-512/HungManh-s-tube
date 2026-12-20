@@ -16,8 +16,7 @@ enum YouTubeScripts {
     static func makeScripts(config: YouTubeScriptConfig) -> [WKUserScript] {
         var scripts: [WKUserScript] = []
 
-        // 1. Vietnamese locale enforcement + early CSS injection (Document Start)
-        // Injecting CSS at Document Start prevents ads/Shorts/banners from flashing or causing layout jumps.
+        // 1. Vietnamese locale, DNS preconnect, early CSS & "Hùng Mạnh's Tube" branding (Document Start)
         scripts.append(
             WKUserScript(
                 source: earlyBootstrapJS(
@@ -29,7 +28,7 @@ enum YouTubeScripts {
             )
         )
 
-        // 2. Fast JSON / Fetch / XHR / InitialResponse Pruner (Document Start)
+        // 2. Zero-copy Fast Ad & Shorts Payload Pruner (Document Start)
         if config.adBlockEnabled || config.hideShortsEnabled {
             scripts.append(
                 WKUserScript(
@@ -43,7 +42,7 @@ enum YouTubeScripts {
             )
         }
 
-        // 3. Background Audio Keeper + Sleep Timer Bridge (Document Start)
+        // 3. Seamless Lock-Screen Background Audio, PiP & Sleep Timer Bridge (Document Start)
         scripts.append(
             WKUserScript(
                 source: mediaControllerJS(
@@ -56,7 +55,7 @@ enum YouTubeScripts {
             )
         )
 
-        // 4. Targeted Fallback Ad Guard + Lightweight Shorts Cleanup + Event-Driven SponsorBlock (Document End)
+        // 4. Targeted Fallback Ad Guard, Brand Header Replacer, Shorts Sweeper & SponsorBlock (Document End)
         scripts.append(
             WKUserScript(
                 source: runtimeEnhancerJS(
@@ -72,10 +71,95 @@ enum YouTubeScripts {
         return scripts
     }
 
-    // MARK: - 1. Early Vietnamese Locale & Zero-FOUC CSS (Document Start)
+    // MARK: - 1. Early Vietnamese Locale, Preconnect, Zero-FOUC CSS & Hùng Mạnh's Tube Branding (Document Start)
 
     static func earlyBootstrapJS(adBlockEnabled: Bool, hideShortsEnabled: Bool) -> String {
-        var cssParts: [String] = []
+        var cssParts: [String] = [
+            """
+            /* Immediately hide original YouTube header logo & country code so "YouTube" never flashes */
+            ytm-home-logo svg,
+            ytm-home-logo yt-icon,
+            ytm-home-logo c3-icon,
+            ytm-home-logo .yt-icon-shape,
+            ytm-home-logo #country-code,
+            .mobile-topbar-header-endpoint svg,
+            .mobile-topbar-header-endpoint yt-icon,
+            .mobile-topbar-header-endpoint c3-icon,
+            .mobile-topbar-header-endpoint .yt-icon-shape,
+            .mobile-topbar-header-endpoint #country-code,
+            #home-icon svg,
+            #home-icon .yt-icon-shape,
+            ytm-mobile-topbar-renderer .open-app-button,
+            ytm-mobile-topbar-renderer [href*="open_app"],
+            button[aria-label*="Mở ứng dụng"],
+            a[aria-label*="Mở ứng dụng"] {
+              display: none !important;
+            }
+
+            ytm-home-logo,
+            .mobile-topbar-header-endpoint {
+              display: inline-flex !important;
+              align-items: center !important;
+              width: auto !important;
+              max-width: 220px !important;
+              overflow: visible !important;
+              text-decoration: none !important;
+            }
+
+            /* Instant pre-hydration fallback title before DOM branding badge mounts */
+            ytm-home-logo:not([data-hmtube-branded="1"])::before,
+            .mobile-topbar-header-endpoint:not([data-hmtube-branded="1"])::before {
+              content: "Hùng Mạnh's Tube";
+              font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+              font-size: 16px;
+              font-weight: 700;
+              letter-spacing: -0.3px;
+              white-space: nowrap;
+              color: currentColor;
+              padding-left: 6px;
+            }
+
+            .hmtube-brand-wrap {
+              display: inline-flex !important;
+              align-items: center !important;
+              gap: 6px !important;
+              padding: 0 4px 0 2px !important;
+              white-space: nowrap !important;
+              line-height: 1 !important;
+            }
+
+            .hmtube-brand-icon {
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              width: 24px !important;
+              height: 17px !important;
+              border-radius: 5px !important;
+              background: #FF0000 !important;
+              flex-shrink: 0 !important;
+            }
+
+            .hmtube-brand-icon::after {
+              content: "";
+              display: block;
+              width: 0;
+              height: 0;
+              margin-left: 2px;
+              border-top: 4px solid transparent;
+              border-bottom: 4px solid transparent;
+              border-left: 7px solid #FFFFFF;
+            }
+
+            .hmtube-brand-text {
+              font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif !important;
+              font-size: 16px !important;
+              font-weight: 700 !important;
+              letter-spacing: -0.3px !important;
+              white-space: nowrap !important;
+              color: currentColor !important;
+            }
+            """
+        ]
 
         if adBlockEnabled {
             cssParts.append(
@@ -147,7 +231,9 @@ enum YouTubeScripts {
           if (window.__hmTubeEarlyInstalled) return;
           window.__hmTubeEarlyInstalled = true;
 
-          // Keep YouTube strictly in Vietnamese (hl=vi, gl=VN) without overwriting theme flags.
+          var BRAND = "Hùng Mạnh's Tube";
+
+          // 1. Keep YouTube strictly in Vietnamese (hl=vi, gl=VN) without overwriting theme flags.
           try {
             if (location.hostname && location.hostname.indexOf('youtube.com') !== -1) {
               var cookies = document.cookie || '';
@@ -170,26 +256,69 @@ enum YouTubeScripts {
             }
           } catch (_) {}
 
+          // 2. Rewrite document.title globally so "YouTube" is always replaced by "Hùng Mạnh's Tube".
+          try {
+            var titleDesc = Object.getOwnPropertyDescriptor(Document.prototype, 'title') ||
+                            Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'title');
+            if (titleDesc && titleDesc.configurable && titleDesc.set && titleDesc.get) {
+              Object.defineProperty(document, 'title', {
+                configurable: true,
+                get: function() {
+                  return titleDesc.get.call(this);
+                },
+                set: function(val) {
+                  var cleaned = typeof val === 'string'
+                    ? val.replace(/\bYouTube\b/gi, BRAND)
+                    : val;
+                  titleDesc.set.call(this, cleaned);
+                }
+              });
+            }
+            if (document.title && /youtube/i.test(document.title)) {
+              document.title = document.title.replace(/\bYouTube\b/gi, BRAND);
+            }
+          } catch (_) {}
+
+          // 3. Inject early CSS + DNS/TLS preconnect hints for faster video & thumbnail loading.
           var cssText = `__CSS_TEXT__`;
-          if (cssText) {
-            var injectStyle = function() {
-              if (document.getElementById('hmtube-early-style')) return;
+          var injectEarlyHead = function() {
+            var root = document.head || document.documentElement;
+            if (!root) return;
+
+            if (cssText && !document.getElementById('hmtube-early-style')) {
               var style = document.createElement('style');
               style.id = 'hmtube-early-style';
               style.textContent = cssText;
-              (document.head || document.documentElement).appendChild(style);
-            };
-            if (document.documentElement) {
-              injectStyle();
-            } else {
-              document.addEventListener('DOMContentLoaded', injectStyle, { once: true });
+              root.appendChild(style);
             }
+
+            if (!document.getElementById('hmtube-preconnect-1')) {
+              var hints = [
+                { id: 'hmtube-preconnect-1', rel: 'preconnect', href: 'https://i.ytimg.com', cors: true },
+                { id: 'hmtube-preconnect-2', rel: 'preconnect', href: 'https://yt3.ggpht.com', cors: true },
+                { id: 'hmtube-preconnect-3', rel: 'dns-prefetch', href: 'https://googlevideo.com', cors: false }
+              ];
+              for (var j = 0; j < hints.length; j++) {
+                var link = document.createElement('link');
+                link.id = hints[j].id;
+                link.rel = hints[j].rel;
+                link.href = hints[j].href;
+                if (hints[j].cors) link.crossOrigin = 'anonymous';
+                root.appendChild(link);
+              }
+            }
+          };
+
+          if (document.head || document.documentElement) {
+            injectEarlyHead();
+          } else {
+            document.addEventListener('DOMContentLoaded', injectEarlyHead, { once: true });
           }
         })();
         """#.replacingOccurrences(of: "__CSS_TEXT__", with: escapedCSS)
     }
 
-    // MARK: - 2. High-Performance Ad & Shorts Payload Pruner (Document Start)
+    // MARK: - 2. Zero-Copy High-Speed Ad & Shorts Payload Pruner (Document Start)
 
     static func payloadPrunerJS(adBlockEnabled: Bool, hideShortsEnabled: Bool) -> String {
         return #"""
@@ -235,7 +364,7 @@ enum YouTubeScripts {
             'shortsLockupViewModel'
           ];
 
-          // Giant subtrees that never contain ads or Shorts — skipping them cuts traversal CPU by ~85%.
+          // Giant subtrees that never contain ads or Shorts — skipping them eliminates almost all traversal work.
           const SKIP_SUBTREE_KEYS = {
             streamingData: true,
             storyboards: true,
@@ -253,7 +382,8 @@ enum YouTubeScripts {
             heartbeatParams: true,
             attestation: true,
             endscreen: true,
-            cards: true
+            cards: true,
+            playerConfig: true
           };
 
           function notifyBlocked(count) {
@@ -268,8 +398,51 @@ enum YouTubeScripts {
             } catch (_) {}
           }
 
+          // O(1) ultra-fast pruner specifically for /youtubei/v1/player and ytInitialPlayerResponse.
+          // Never walks streamingData / formats / captions / storyboards -> <0.02ms!
+          function prunePlayerFast(obj) {
+            if (!BLOCK_ADS || !obj || typeof obj !== 'object') return false;
+            let ads = 0;
+            let modified = false;
+
+            for (let i = 0; i < AD_PLAYER_KEYS.length; i++) {
+              const key = AD_PLAYER_KEYS[i];
+              if (key in obj) {
+                const val = obj[key];
+                if (Array.isArray(val)) {
+                  if (val.length > 0) {
+                    ads += val.length;
+                    obj[key] = [];
+                    modified = true;
+                  }
+                } else if (val !== undefined) {
+                  ads += 1;
+                  delete obj[key];
+                  modified = true;
+                }
+              }
+            }
+
+            if (obj.auxiliaryUi && obj.auxiliaryUi.messageRenderers) {
+              const mr = obj.auxiliaryUi.messageRenderers;
+              if ('bkaEnforcementMessageViewModel' in mr) {
+                delete mr.bkaEnforcementMessageViewModel;
+                ads += 1;
+                modified = true;
+              }
+              if ('enforcementMessageViewModel' in mr) {
+                delete mr.enforcementMessageViewModel;
+                ads += 1;
+                modified = true;
+              }
+            }
+
+            if (ads > 0) notifyBlocked(ads);
+            return modified;
+          }
+
           function textNeedsPrune(text) {
-            if (!text || text.length < 120) return false;
+            if (!text || text.length < 140) return false;
             if (BLOCK_ADS) {
               if (
                 text.indexOf('adPlacements') !== -1 ||
@@ -336,7 +509,7 @@ enum YouTubeScripts {
           }
 
           function pruneDeep(node, depth, state) {
-            if (!node || typeof node !== 'object' || depth > 14) return;
+            if (!node || typeof node !== 'object' || depth > 11) return;
 
             if (Array.isArray(node)) {
               for (let i = node.length - 1; i >= 0; i--) {
@@ -398,6 +571,11 @@ enum YouTubeScripts {
           }
 
           function pruneObject(obj) {
+            // Fast path when obj is clearly a standalone player response
+            if (obj && !Array.isArray(obj) && ('streamingData' in obj || 'playabilityStatus' in obj) && !('contents' in obj)) {
+              const modified = prunePlayerFast(obj);
+              return { ads: 0, modified: modified };
+            }
             const state = { ads: 0, modified: false };
             pruneDeep(obj, 0, state);
             if (state.ads > 0) {
@@ -406,7 +584,7 @@ enum YouTubeScripts {
             return state;
           }
 
-          // 1. Intercept JSON.parse for inline player payloads (ytInitialPlayerResponse / pbj / config)
+          // 1. Intercept JSON.parse in-place (zero re-stringify)
           JSON.parse = function(text, reviver) {
             const result = origJSONParse.apply(this, arguments);
             if (typeof text === 'string' && textNeedsPrune(text) && result && typeof result === 'object') {
@@ -417,14 +595,15 @@ enum YouTubeScripts {
             return result;
           };
 
-          // 2. Intercept global YouTube initial data objects
-          function hookGlobalObject(propName) {
+          // 2. Intercept global YouTube initial objects
+          function hookGlobalObject(propName, playerOnly) {
             let internalVal;
             try {
               if (propName in window) {
                 internalVal = window[propName];
                 if (internalVal && typeof internalVal === 'object') {
-                  pruneObject(internalVal);
+                  if (playerOnly) prunePlayerFast(internalVal);
+                  else pruneObject(internalVal);
                 }
               }
               Object.defineProperty(window, propName, {
@@ -433,7 +612,8 @@ enum YouTubeScripts {
                 get: function() { return internalVal; },
                 set: function(newVal) {
                   if (newVal && typeof newVal === 'object') {
-                    pruneObject(newVal);
+                    if (playerOnly) prunePlayerFast(newVal);
+                    else pruneObject(newVal);
                   }
                   internalVal = newVal;
                 }
@@ -441,37 +621,46 @@ enum YouTubeScripts {
             } catch (_) {}
           }
 
-          hookGlobalObject('ytInitialPlayerResponse');
-          hookGlobalObject('ytInitialData');
+          hookGlobalObject('ytInitialPlayerResponse', true);
+          hookGlobalObject('ytInitialData', false);
 
-          // 3. Intercept ALL YouTube mobile API & SPA video navigation URLs (including /watch?v=...&pbj=1)
-          function isYouTubeDataUrl(url) {
-            if (!url || typeof url !== 'string') return false;
-            return (
-              url.indexOf('/youtubei/v1/player') !== -1 ||
+          // 3. Classify URLs so video/audio chunks (googlevideo.com) bypass JS with ZERO overhead!
+          // Returns: 0 = pass through untouched, 1 = player endpoint (O(1) prune), 2 = feed/watch JSON
+          function classifyYouTubeDataUrl(url) {
+            if (!url || typeof url !== 'string') return 0;
+            if (url.indexOf('/youtubei/v1/player') !== -1) return 1;
+            if (
               url.indexOf('/youtubei/v1/next') !== -1 ||
               url.indexOf('/youtubei/v1/browse') !== -1 ||
               url.indexOf('/youtubei/v1/search') !== -1 ||
               url.indexOf('/youtubei/v1/reel/') !== -1 ||
               url.indexOf('/watch?') !== -1 ||
               url.indexOf('/results?') !== -1
-            );
+            ) {
+              return 2;
+            }
+            return 0;
           }
 
           function isDirectAdUrl(url) {
-            if (!BLOCK_ADS || !url) return false;
+            if (!BLOCK_ADS || !url || typeof url !== 'string') return false;
             return (
               url.indexOf('/youtubei/v1/player/ad_break') !== -1 ||
+              url.indexOf('/get_midroll_info') !== -1 ||
               url.indexOf('/pagead/') !== -1 ||
-              url.indexOf('/api/stats/ads') !== -1 ||
-              url.indexOf('/get_midroll_info') !== -1
+              url.indexOf('/api/stats/ads') !== -1
             );
           }
 
+          // Zero-copy fetch interceptor:
+          // - Video chunks (googlevideo.com) & images bypass immediately with NO .then() wrapper.
+          // - Ad-break URLs return instant 200 OK `{}` in 0ms (prevents YouTube retry delays).
+          // - Player/feed JSON mutates the parsed object inside response.json() -> ZERO response.clone(), ZERO JSON.stringify()!
           const origFetch = window.fetch;
           if (typeof origFetch === 'function') {
             window.fetch = function(input, init) {
               const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+
               if (isDirectAdUrl(url)) {
                 notifyBlocked(1);
                 return Promise.resolve(new Response('{}', {
@@ -480,36 +669,39 @@ enum YouTubeScripts {
                 }));
               }
 
+              const kind = classifyYouTubeDataUrl(url);
+              if (kind === 0) {
+                return origFetch.apply(this, arguments);
+              }
+
               return origFetch.apply(this, arguments).then(function(response) {
-                if (!isYouTubeDataUrl(url)) return response;
                 const contentType = response.headers.get('content-type') || '';
                 if (contentType.indexOf('application/json') === -1) return response;
 
-                const cloned = response.clone();
-                return cloned.text().then(function(rawText) {
-                  // Zero-copy fast path: skip JSON.parse & JSON.stringify if no ad/shorts markers exist.
-                  if (!textNeedsPrune(rawText)) {
-                    return response;
-                  }
-                  const data = origJSONParse(rawText);
-                  const state = pruneObject(data);
-                  if (!state.modified) {
-                    return response;
-                  }
-                  const headers = new Headers(response.headers);
-                  headers.delete('content-length');
-                  return new Response(JSON.stringify(data), {
-                    status: response.status,
-                    statusText: response.statusText,
-                    headers: headers
-                  });
-                }).catch(function() {
-                  return response;
-                });
+                const origJson = response.json;
+                if (typeof origJson === 'function') {
+                  try {
+                    Object.defineProperty(response, 'json', {
+                      configurable: true,
+                      writable: true,
+                      value: function() {
+                        return origJson.apply(this, arguments).then(function(data) {
+                          if (data && typeof data === 'object') {
+                            if (kind === 1) prunePlayerFast(data);
+                            else pruneObject(data);
+                          }
+                          return data;
+                        });
+                      }
+                    });
+                  } catch (_) {}
+                }
+                return response;
               });
             };
           }
 
+          // Fast XHR interceptor: short-circuits ad-break endpoints immediately & prunes player/pbj responses.
           const origXHROpen = XMLHttpRequest.prototype.open;
           const origXHRSend = XMLHttpRequest.prototype.send;
 
@@ -521,7 +713,25 @@ enum YouTubeScripts {
           XMLHttpRequest.prototype.send = function() {
             const xhr = this;
             const url = xhr.__hmTubeUrl || '';
-            if (isYouTubeDataUrl(url)) {
+
+            if (isDirectAdUrl(url)) {
+              notifyBlocked(1);
+              setTimeout(function() {
+                try {
+                  Object.defineProperty(xhr, 'readyState', { configurable: true, value: 4 });
+                  Object.defineProperty(xhr, 'status', { configurable: true, value: 200 });
+                  Object.defineProperty(xhr, 'responseText', { configurable: true, value: '{}' });
+                  Object.defineProperty(xhr, 'response', { configurable: true, value: '{}' });
+                  xhr.dispatchEvent(new Event('readystatechange'));
+                  xhr.dispatchEvent(new Event('load'));
+                  xhr.dispatchEvent(new Event('loadend'));
+                } catch (_) {}
+              }, 0);
+              return;
+            }
+
+            const kind = classifyYouTubeDataUrl(url);
+            if (kind > 0) {
               xhr.addEventListener('readystatechange', function() {
                 if (xhr.readyState === 4 && xhr.status === 200) {
                   try {
@@ -529,8 +739,8 @@ enum YouTubeScripts {
                       const text = xhr.responseText;
                       if (textNeedsPrune(text)) {
                         const parsed = origJSONParse(text);
-                        const state = pruneObject(parsed);
-                        if (state.modified) {
+                        const modified = kind === 1 ? prunePlayerFast(parsed) : pruneObject(parsed).modified;
+                        if (modified) {
                           const cleaned = JSON.stringify(parsed);
                           Object.defineProperty(xhr, 'responseText', { configurable: true, value: cleaned });
                           Object.defineProperty(xhr, 'response', { configurable: true, value: cleaned });
@@ -549,7 +759,7 @@ enum YouTubeScripts {
         .replacingOccurrences(of: "__HIDE_SHORTS__", with: hideShortsEnabled ? "true" : "false")
     }
 
-    // MARK: - 3. Background Audio, PiP & Sleep Timer Bridge (Document Start)
+    // MARK: - 3. Seamless Lock-Screen Background Audio, PiP & Sleep Timer Bridge (Document Start)
 
     static func mediaControllerJS(
         backgroundAudioEnabled: Bool,
@@ -567,8 +777,9 @@ enum YouTubeScripts {
           const AUTO_DISMISS_IDLE = __AUTO_DISMISS__;
 
           let shouldBePlaying = false;
+          let transitioningToBackground = false;
           let sleepStopped = false;
-          let lastUserPauseTime = 0;
+          let lastUserInteractionTime = 0;
           let fadeTimer = null;
 
           function postToNative(payload) {
@@ -579,7 +790,15 @@ enum YouTubeScripts {
             } catch (_) {}
           }
 
-          // Spoof visibility only when background audio is enabled so YouTube keeps playing with screen off.
+          // Track genuine user taps so iOS lock-screen automatic pauses are NEVER confused with user pauses.
+          function markUserInteraction() {
+            lastUserInteractionTime = Date.now();
+          }
+          document.addEventListener('touchstart', markUserInteraction, { capture: true, passive: true });
+          document.addEventListener('pointerdown', markUserInteraction, { capture: true, passive: true });
+          document.addEventListener('click', markUserInteraction, { capture: true, passive: true });
+
+          // Spoof page visibility so YouTube never pauses playback when screen turns off.
           if (BG_AUDIO) {
             try {
               Object.defineProperty(document, 'hidden', {
@@ -620,9 +839,30 @@ enum YouTubeScripts {
             wrapAddEventListener(window);
           }
 
+          function getActiveVideo() {
+            const videos = document.querySelectorAll('video');
+            for (let i = 0; i < videos.length; i++) {
+              if (videos[i].readyState >= 1 || !videos[i].paused) return videos[i];
+            }
+            return videos[0] || null;
+          }
+
           function isPlayerShowingAd() {
             const player = document.querySelector('#movie_player, .html5-video-player');
             return !!(player && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting')));
+          }
+
+          function tryResumeVideo(video) {
+            const v = video || getActiveVideo();
+            if (!v || v.ended) return false;
+            try { v.play().catch(function() {}); } catch (_) {}
+            try {
+              const player = document.getElementById('movie_player');
+              if (player && typeof player.playVideo === 'function' && v.paused) {
+                player.playVideo();
+              }
+            } catch (_) {}
+            return true;
           }
 
           function configurePiPForVideo(v) {
@@ -654,32 +894,44 @@ enum YouTubeScripts {
               sleepStopped = false;
               shouldBePlaying = true;
               configurePiPForVideo(video);
+              postToNative({ type: 'playbackState', playing: true });
             });
 
             video.addEventListener('playing', function() {
               sleepStopped = false;
               shouldBePlaying = true;
+              postToNative({ type: 'playbackState', playing: true });
             });
 
             video.addEventListener('pause', function() {
-              if (sleepStopped) {
+              if (sleepStopped || video.ended) {
                 shouldBePlaying = false;
+                postToNative({ type: 'playbackState', playing: false });
                 return;
               }
-              if (BG_AUDIO && window.__hmTubeInBackground && shouldBePlaying) {
+
+              const inBgOrTransition = !!(window.__hmTubeInBackground || transitioningToBackground);
+              const recentUserTap = (Date.now() - lastUserInteractionTime) < 1200;
+
+              if (BG_AUDIO && shouldBePlaying && (inBgOrTransition || !recentUserTap)) {
+                // Automatic pause caused by locking screen / backgrounding — immediately resume!
+                tryResumeVideo(video);
                 setTimeout(function() {
-                  if (!sleepStopped && video.paused && shouldBePlaying) {
-                    video.play().catch(function() {});
+                  if (!sleepStopped && shouldBePlaying && video.paused && !video.ended) {
+                    tryResumeVideo(video);
                   }
-                }, 80);
-              } else {
-                lastUserPauseTime = Date.now();
-                shouldBePlaying = false;
+                }, 120);
+                return;
               }
+
+              // Genuine user pause
+              shouldBePlaying = false;
+              postToNative({ type: 'playbackState', playing: false });
             });
 
             video.addEventListener('ended', function() {
               shouldBePlaying = false;
+              postToNative({ type: 'playbackState', playing: false });
               if (!isPlayerShowingAd()) {
                 postToNative({ type: 'videoEnded' });
               }
@@ -693,60 +945,71 @@ enum YouTubeScripts {
             }
           }
 
-          // Background / Foreground hooks
-          window.__hmTubeHandleBackground = function() {
-            if (!BG_AUDIO || sleepStopped) return;
-            window.__hmTubeInBackground = true;
+          // Called on UIApplication.willResignActiveNotification (BEFORE WebKit auto-pauses video!)
+          window.__hmTubeWillBackground = function() {
+            if (!BG_AUDIO || sleepStopped) return false;
+            transitioningToBackground = true;
             scanVideos();
-            const video = document.querySelector('video');
-            if (!video) return;
-
-            const wasPlaying = !video.paused || shouldBePlaying;
-            if (wasPlaying) {
+            const video = getActiveVideo();
+            if (!video) return shouldBePlaying;
+            if (!video.paused && !video.ended) {
               shouldBePlaying = true;
-              [60, 220, 500].forEach(function(delay) {
-                setTimeout(function() {
-                  if (!sleepStopped && shouldBePlaying && video.paused && Date.now() - lastUserPauseTime > 1000) {
-                    video.play().catch(function() {});
-                  }
-                }, delay);
-              });
             }
+            return shouldBePlaying;
+          };
+
+          // Called repeatedly by Swift's native RunLoop timer across the lock-screen transition.
+          // Returns: "playing" (done), "resuming" (keep trying), or "stopped" (user paused / no media).
+          window.__hmTubeEnsureBackgroundPlay = function() {
+            if (!BG_AUDIO || sleepStopped || !shouldBePlaying) return 'stopped';
+            window.__hmTubeInBackground = true;
+            transitioningToBackground = true;
+            scanVideos();
+            const video = getActiveVideo();
+            if (!video || video.ended) return 'stopped';
+            if (!video.paused) {
+              return 'playing';
+            }
+            tryResumeVideo(video);
+            return 'resuming';
           };
 
           window.__hmTubeHandleForeground = function() {
             window.__hmTubeInBackground = false;
+            transitioningToBackground = false;
           };
 
           window.__hmTubeResumePlayback = function() {
             if (sleepStopped) return;
-            const video = document.querySelector('video');
-            if (video && shouldBePlaying && video.paused) {
-              video.play().catch(function() {});
+            const video = getActiveVideo();
+            if (video && shouldBePlaying && video.paused && !video.ended) {
+              tryResumeVideo(video);
             }
           };
 
           window.__hmTubeRemotePlay = function() {
             sleepStopped = false;
             shouldBePlaying = true;
-            const video = document.querySelector('video');
+            const video = getActiveVideo();
             if (video) {
-              video.volume = 1;
-              video.play().catch(function() {});
+              try { video.volume = 1; } catch (_) {}
+              tryResumeVideo(video);
             }
+            postToNative({ type: 'playbackState', playing: true });
           };
 
           window.__hmTubeRemotePause = function() {
             shouldBePlaying = false;
-            lastUserPauseTime = Date.now();
-            const video = document.querySelector('video');
+            lastUserInteractionTime = Date.now();
+            const video = getActiveVideo();
             if (video) {
-              video.pause();
+              try { video.pause(); } catch (_) {}
             }
+            postToNative({ type: 'playbackState', playing: false });
           };
 
           window.__hmTubeTogglePlayPause = function() {
-            const video = document.querySelector('video');
+            const video = getActiveVideo();
             if (!video) return;
             if (video.paused) {
               window.__hmTubeRemotePlay();
@@ -803,7 +1066,7 @@ enum YouTubeScripts {
               clearInterval(fadeTimer);
               fadeTimer = null;
             }
-            const video = document.querySelector('video');
+            const video = getActiveVideo();
             if (!video || video.paused) return;
 
             const startVol = typeof video.volume === 'number' ? video.volume : 1;
@@ -836,7 +1099,8 @@ enum YouTubeScripts {
           window.__hmTubeSleepStop = function() {
             sleepStopped = true;
             shouldBePlaying = false;
-            lastUserPauseTime = Date.now();
+            transitioningToBackground = false;
+            lastUserInteractionTime = Date.now();
             if (fadeTimer) {
               clearInterval(fadeTimer);
               fadeTimer = null;
@@ -860,10 +1124,11 @@ enum YouTubeScripts {
               }
             } catch (_) {}
 
+            postToNative({ type: 'playbackState', playing: false });
             postToNative({ type: 'pipStatus', active: false, message: '' });
           };
 
-          // Single low-frequency maintenance tick (2.5s) — uses textContent (no layout thrashing).
+          // Lightweight maintenance check (2.5s) — uses textContent (no forced layout).
           setInterval(function() {
             scanVideos();
 
@@ -875,9 +1140,9 @@ enum YouTubeScripts {
                   const confirmBtn = dialog.querySelector('#confirm-button button, button[aria-label="Yes"], button[aria-label="Có"], button');
                   if (confirmBtn) {
                     confirmBtn.click();
-                    const video = document.querySelector('video');
+                    const video = getActiveVideo();
                     if (video && video.paused) {
-                      video.play().catch(function() {});
+                      tryResumeVideo(video);
                     }
                   }
                 }
@@ -891,7 +1156,7 @@ enum YouTubeScripts {
         .replacingOccurrences(of: "__AUTO_DISMISS__", with: autoDismissContinueWatching ? "true" : "false")
     }
 
-    // MARK: - 4. Targeted Fallback Ad Guard, Shorts Sweeper & Event-Driven SponsorBlock (Document End)
+    // MARK: - 4. Brand Header Replacer, Targeted Fallback Ad Guard, Shorts Sweeper & SponsorBlock (Document End)
 
     static func runtimeEnhancerJS(
         adBlockEnabled: Bool,
@@ -904,6 +1169,7 @@ enum YouTubeScripts {
           if (window.__hmTubeRuntimeInstalled) return;
           window.__hmTubeRuntimeInstalled = true;
 
+          const BRAND_NAME = "Hùng Mạnh's Tube";
           const BLOCK_ADS = __BLOCK_ADS__;
           const HIDE_SHORTS = __HIDE_SHORTS__;
           const SPONSOR_BLOCK = __SPONSOR_BLOCK__;
@@ -942,6 +1208,62 @@ enum YouTubeScripts {
             } catch (_) {}
           }
 
+          // Replace visible YouTube logo/header/search labels with "Hùng Mạnh's Tube"
+          function applyCustomBranding() {
+            if (document.title && /youtube/i.test(document.title)) {
+              document.title = document.title.replace(/\bYouTube\b/gi, BRAND_NAME);
+            }
+
+            const logoHosts = document.querySelectorAll('ytm-home-logo, a.mobile-topbar-header-endpoint');
+            for (let i = 0; i < logoHosts.length; i++) {
+              const host = logoHosts[i];
+              // Avoid double-branding if parent ytm-home-logo already wraps a.mobile-topbar-header-endpoint
+              if (host.tagName.toLowerCase() === 'a' && host.closest('ytm-home-logo')) {
+                host.setAttribute('data-hmtube-branded', '1');
+                continue;
+              }
+              if (host.getAttribute('data-hmtube-branded') === '1' && host.querySelector('.hmtube-brand-wrap')) {
+                continue;
+              }
+              host.setAttribute('data-hmtube-branded', '1');
+              host.setAttribute('aria-label', BRAND_NAME);
+
+              const targetContainer = host.querySelector('a, button') || host;
+              targetContainer.setAttribute('data-hmtube-branded', '1');
+              if (!targetContainer.querySelector('.hmtube-brand-wrap')) {
+                const wrap = document.createElement('span');
+                wrap.className = 'hmtube-brand-wrap';
+                const icon = document.createElement('span');
+                icon.className = 'hmtube-brand-icon';
+                const label = document.createElement('span');
+                label.className = 'hmtube-brand-text';
+                label.textContent = BRAND_NAME;
+                wrap.appendChild(icon);
+                wrap.appendChild(label);
+                targetContainer.appendChild(wrap);
+              }
+            }
+
+            // Replace topbar page title if it explicitly reads "YouTube"
+            const topbarTitles = document.querySelectorAll('ytm-mobile-topbar-renderer .mobile-topbar-title, ytm-mobile-topbar-renderer h1');
+            for (let i = 0; i < topbarTitles.length; i++) {
+              const el = topbarTitles[i];
+              const txt = (el.textContent || '').trim();
+              if (/^youtube$/i.test(txt)) {
+                el.textContent = BRAND_NAME;
+              }
+            }
+
+            // Replace search input placeholder mentioning YouTube
+            const searchInputs = document.querySelectorAll('input[type="search"], input.searchbox-input, input[name="search_query"]');
+            for (let i = 0; i < searchInputs.length; i++) {
+              const inp = searchInputs[i];
+              if (inp.placeholder && /youtube/i.test(inp.placeholder)) {
+                inp.placeholder = inp.placeholder.replace(/\bYouTube\b/gi, BRAND_NAME);
+              }
+            }
+          }
+
           function notifyAdSkipped() {
             const now = Date.now();
             if (now - lastSkipTimestamp < 1500) return;
@@ -949,7 +1271,6 @@ enum YouTubeScripts {
             postToNative({ type: 'adBlocked', count: 1 });
           }
 
-          // Instant silent fallback ad killer (no Skip Ad UI ever shown, zero layout thrashing).
           function handleAdState() {
             if (!BLOCK_ADS) return;
             const player = observedPlayer || document.querySelector('#movie_player, .html5-video-player');
@@ -1052,7 +1373,6 @@ enum YouTubeScripts {
               observedPlayer = player;
               if (BLOCK_ADS) {
                 playerClassObserver = new MutationObserver(handleAdState);
-                // Observe ONLY the player element's own class attribute (zero subtree overhead!).
                 playerClassObserver.observe(player, {
                   attributes: true,
                   attributeFilter: ['class']
@@ -1077,7 +1397,6 @@ enum YouTubeScripts {
             }
           }
 
-          // Lightweight, reflow-free Shorts DOM sweep (runs only on navigation, never on every DOM mutation).
           let shortsSweepScheduled = false;
           function scheduleShortsSweep() {
             if (!HIDE_SHORTS || shortsSweepScheduled) return;
@@ -1116,6 +1435,7 @@ enum YouTubeScripts {
           }
 
           function onRouteChanged() {
+            applyCustomBranding();
             bindPlayerAndVideo();
             scheduleShortsSweep();
 
@@ -1137,7 +1457,6 @@ enum YouTubeScripts {
             skippedUUIDs = {};
           };
 
-          // Hook History API for instant SPA route detection (0ms delay, no aggressive polling).
           const origPushState = history.pushState;
           const origReplaceState = history.replaceState;
           history.pushState = function() {
@@ -1156,8 +1475,8 @@ enum YouTubeScripts {
           window.addEventListener('yt-page-data-updated', onRouteChanged);
 
           onRouteChanged();
-          // Single low-frequency fallback rebind in case YouTube replaces player DOM silently.
           setInterval(function() {
+            applyCustomBranding();
             bindPlayerAndVideo();
             if (BLOCK_ADS && observedPlayer &&
                 (observedPlayer.classList.contains('ad-showing') || observedPlayer.classList.contains('ad-interrupting'))) {

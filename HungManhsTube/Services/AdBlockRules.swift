@@ -2,10 +2,11 @@ import Foundation
 import WebKit
 
 enum AdBlockRules {
-    static let identifier = "com.hungmanhstube.adblock.rules.v2"
+    static let identifier = "com.hungmanhstube.adblock.rules.v3"
 
-    /// Apple WebKit Content Blocker rules (Safari Content Blocker regex subset).
-    /// Blocks YouTube ad networks, ad telemetry, and ad-break endpoints at the network layer.
+    /// Apple WebKit Content Blocker rules (fast anchored regexes, no slow mid-string wildcards).
+    /// Note: ad_break / get_midroll_info are answered with instant 200 OK `{}` in JS so YouTube's
+    /// player never stalls or retries on network failure before starting video playback.
     static let jsonString: String = #"""
     [
       {
@@ -58,12 +59,6 @@ enum AdBlockRules {
       },
       {
         "trigger": {
-          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/ptracking"
-        },
-        "action": { "type": "block" }
-      },
-      {
-        "trigger": {
           "url-filter": "^https?://([^/]+\\.)?youtube\\.com/api/stats/ads"
         },
         "action": { "type": "block" }
@@ -76,37 +71,13 @@ enum AdBlockRules {
       },
       {
         "trigger": {
-          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/get_midroll_info"
-        },
-        "action": { "type": "block" }
-      },
-      {
-        "trigger": {
-          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/youtubei/v1/player/ad_break"
-        },
-        "action": { "type": "block" }
-      },
-      {
-        "trigger": {
-          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/pcs/"
+          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/pcs/activeview"
         },
         "action": { "type": "block" }
       },
       {
         "trigger": {
           "url-filter": "^https?://([^/]+\\.)?youtube\\.com/ad_data_204"
-        },
-        "action": { "type": "block" }
-      },
-      {
-        "trigger": {
-          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/error_204\\?.*ad"
-        },
-        "action": { "type": "block" }
-      },
-      {
-        "trigger": {
-          "url-filter": "^https?://([^/]+\\.)?youtube\\.com/generate_204\\?.*ad"
         },
         "action": { "type": "block" }
       },
