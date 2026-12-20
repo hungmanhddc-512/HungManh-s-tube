@@ -1,6 +1,7 @@
 name: HungManhsTube
 options:
   bundleIdPrefix: com.hungmanhstube
+  developmentLanguage: vi
   deploymentTarget:
     iOS: "16.0"
 targets:
@@ -15,8 +16,10 @@ targets:
       base:
         INFOPLIST_FILE: HungManhsTube/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.hungmanhstube.ios
-        MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 1
+        DEVELOPMENT_LANGUAGE: vi
+        SWIFT_EMIT_LOC_STRINGS: NO
+        MARKETING_VERSION: 1.1.0
+        CURRENT_PROJECT_VERSION: 2
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

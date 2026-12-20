@@ -19,7 +19,13 @@ final class YouTubeWebViewStore: ObservableObject {
     fileprivate var compiledRuleList: WKContentRuleList?
     private var toastDismissTask: Task<Void, Never>?
 
-    static let homeURL = URL(string: "https://m.youtube.com")!
+    static let homeURL = URL(string: "https://m.youtube.com/?hl=vi&gl=VN")!
+
+    static func makeRequest(url: URL) -> URLRequest {
+        var request = URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 30)
+        request.setValue("vi-VN,vi;q=0.9", forHTTPHeaderField: "Accept-Language")
+        return request
+    }
 
     func goBack() {
         webView?.goBack()
@@ -31,7 +37,7 @@ final class YouTubeWebViewStore: ObservableObject {
 
     func goHome() {
         loadErrorMessage = nil
-        webView?.load(URLRequest(url: Self.homeURL))
+        webView?.load(Self.makeRequest(url: Self.homeURL))
     }
 
     func reload() {
@@ -46,6 +52,27 @@ final class YouTubeWebViewStore: ObservableObject {
     func togglePictureInPicture() {
         webView?.evaluateJavaScript(
             "window.__hmTubeTogglePiP && window.__hmTubeTogglePiP();",
+            completionHandler: nil
+        )
+    }
+
+    func fadeOutAudio(durationMs: Int) {
+        webView?.evaluateJavaScript(
+            "window.__hmTubeFadeOutAudio && window.__hmTubeFadeOutAudio(\(durationMs));",
+            completionHandler: nil
+        )
+    }
+
+    func restoreVolumeAfterFade() {
+        webView?.evaluateJavaScript(
+            "window.__hmTubeRestoreVolume && window.__hmTubeRestoreVolume();",
+            completionHandler: nil
+        )
+    }
+
+    func stopPlaybackForSleep() {
+        webView?.evaluateJavaScript(
+            "window.__hmTubeSleepStop && window.__hmTubeSleepStop();",
             completionHandler: nil
         )
     }
@@ -81,7 +108,7 @@ final class YouTubeWebViewStore: ObservableObject {
                 }
             } else {
                 Task { @MainActor in
-                    let ruleList = await AdBlockRules.compile()
+                    let ruleList = await AdBlockRules.loadOrCompile()
                     self.compiledRuleList = ruleList
                     if let ruleList {
                         controller.add(ruleList)
@@ -107,22 +134,20 @@ final class YouTubeWebViewStore: ObservableObject {
 }
 
 struct YouTubeWebView: UIViewRepresentable {
-    @ObservedObject var store: YouTubeWebViewStore
-    @EnvironmentObject var settings: AppSettings
-
-    private var scriptConfig: YouTubeScriptConfig {
-        YouTubeScriptConfig(
-            adBlockEnabled: settings.adBlockEnabled,
-            backgroundAudioEnabled: settings.backgroundAudioEnabled,
-            pipEnabled: settings.pipEnabled,
-            hideShortsEnabled: settings.hideShortsEnabled,
-            sponsorBlockEnabled: settings.sponsorBlockEnabled,
-            autoDismissContinueWatching: settings.autoDismissContinueWatching
-        )
-    }
+    let store: YouTubeWebViewStore
+    let settings: AppSettings
+    let sleepTimer: SleepTimerManager
+    let scriptConfig: YouTubeScriptConfig
+    let sponsorCategories: [String]
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(store: store, settings: settings, initialConfig: scriptConfig)
+        Coordinator(
+            store: store,
+            settings: settings,
+            sleepTimer: sleepTimer,
+            initialConfig: scriptConfig,
+            initialCategories: sponsorCategories
+        )
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -143,16 +168,20 @@ struct YouTubeWebView: UIViewRepresentable {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.websiteDataStore = .default()
 
+        let darkColor = UIColor(red: 0.06, green: 0.06, blue: 0.06, alpha: 1.0)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 0.06, green: 0.06, blue: 0.06, alpha: 1.0)
-        webView.scrollView.backgroundColor = UIColor(red: 0.06, green: 0.06, blue: 0.06, alpha: 1.0)
+        // Keep opaque = true to eliminate full-screen alpha-blending overhead on 60/120Hz scrolling.
+        webView.isOpaque = true
+        webView.backgroundColor = darkColor
+        webView.underPageBackgroundColor = darkColor
+        webView.scrollView.backgroundColor = darkColor
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        webView.scrollView.decelerationRate = .normal
 
-        webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1"
+        webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
 
         let refreshControl = UIRefreshControl()
         refreshControl.tintColor = .white
@@ -166,24 +195,28 @@ struct YouTubeWebView: UIViewRepresentable {
         store.webView = webView
         context.coordinator.attach(to: webView)
 
-        if settings.adBlockEnabled {
+        let initialRequest = YouTubeWebViewStore.makeRequest(url: YouTubeWebViewStore.homeURL)
+        if scriptConfig.adBlockEnabled {
             Task { @MainActor in
-                let ruleList = await AdBlockRules.compile()
+                let ruleList = await AdBlockRules.loadOrCompile()
                 store.compiledRuleList = ruleList
                 if let ruleList {
                     webView.configuration.userContentController.add(ruleList)
                 }
-                webView.load(URLRequest(url: YouTubeWebViewStore.homeURL))
+                webView.load(initialRequest)
             }
         } else {
-            webView.load(URLRequest(url: YouTubeWebViewStore.homeURL))
+            webView.load(initialRequest)
         }
 
         return webView
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
-        context.coordinator.syncSettingsIfNeeded(newConfig: scriptConfig)
+        context.coordinator.syncSettingsIfNeeded(
+            newConfig: scriptConfig,
+            newCategories: sponsorCategories
+        )
     }
 
     // MARK: - Coordinator
@@ -192,6 +225,7 @@ struct YouTubeWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         private let store: YouTubeWebViewStore
         private let settings: AppSettings
+        private let sleepTimer: SleepTimerManager
         private weak var webView: WKWebView?
 
         private var observations: [NSKeyValueObservation] = []
@@ -215,11 +249,18 @@ struct YouTubeWebView: UIViewRepresentable {
             "gstatic.com"
         ]
 
-        init(store: YouTubeWebViewStore, settings: AppSettings, initialConfig: YouTubeScriptConfig) {
+        init(
+            store: YouTubeWebViewStore,
+            settings: AppSettings,
+            sleepTimer: SleepTimerManager,
+            initialConfig: YouTubeScriptConfig,
+            initialCategories: [String]
+        ) {
             self.store = store
             self.settings = settings
+            self.sleepTimer = sleepTimer
             self.lastConfig = initialConfig
-            self.lastSponsorCategories = settings.activeSponsorCategories
+            self.lastSponsorCategories = initialCategories
             super.init()
             setupLifecycleObservers()
             setupRemoteCommands()
@@ -255,15 +296,14 @@ struct YouTubeWebView: UIViewRepresentable {
             ]
         }
 
-        func syncSettingsIfNeeded(newConfig: YouTubeScriptConfig) {
+        func syncSettingsIfNeeded(newConfig: YouTubeScriptConfig, newCategories: [String]) {
             if newConfig != lastConfig {
                 lastConfig = newConfig
-                lastSponsorCategories = settings.activeSponsorCategories
+                lastSponsorCategories = newCategories
                 store.applySettings(config: newConfig, reloadAfter: true)
                 return
             }
 
-            let newCategories = settings.activeSponsorCategories
             if newCategories != lastSponsorCategories {
                 lastSponsorCategories = newCategories
                 if settings.sponsorBlockEnabled, let videoId = currentVideoId {
@@ -274,7 +314,7 @@ struct YouTubeWebView: UIViewRepresentable {
 
         @objc func handleRefresh(_ sender: UIRefreshControl) {
             webView?.reload()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 sender.endRefreshing()
             }
         }
@@ -367,7 +407,7 @@ struct YouTubeWebView: UIViewRepresentable {
             let playTarget = commandCenter.playCommand.addTarget { [weak self] _ in
                 Task { @MainActor [weak self] in
                     self?.webView?.evaluateJavaScript(
-                        "var v = document.querySelector('video'); if (v) { v.play().catch(function(){}); }",
+                        "window.__hmTubeRemotePlay && window.__hmTubeRemotePlay();",
                         completionHandler: nil
                     )
                 }
@@ -377,7 +417,7 @@ struct YouTubeWebView: UIViewRepresentable {
             let pauseTarget = commandCenter.pauseCommand.addTarget { [weak self] _ in
                 Task { @MainActor [weak self] in
                     self?.webView?.evaluateJavaScript(
-                        "var v = document.querySelector('video'); if (v) { v.pause(); }",
+                        "window.__hmTubeRemotePause && window.__hmTubeRemotePause();",
                         completionHandler: nil
                     )
                 }
@@ -423,6 +463,9 @@ struct YouTubeWebView: UIViewRepresentable {
                 if !videoId.isEmpty {
                     fetchAndInjectSponsorSegments(for: videoId)
                 }
+
+            case "videoEnded":
+                sleepTimer.handleVideoEnded()
 
             case "sponsorSkipped":
                 settings.recordSkippedSponsor(count: 1)
@@ -506,7 +549,7 @@ struct YouTubeWebView: UIViewRepresentable {
         ) -> WKWebView? {
             if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
                 if let host = url.host?.lowercased(), isAllowedInAppHost(host) {
-                    webView.load(navigationAction.request)
+                    webView.load(YouTubeWebViewStore.makeRequest(url: url))
                 } else {
                     UIApplication.shared.open(url)
                 }

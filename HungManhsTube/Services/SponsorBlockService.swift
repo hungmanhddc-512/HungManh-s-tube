@@ -53,7 +53,7 @@ actor SponsorBlockService {
 
         var request = URLRequest(url: url)
         request.timeoutInterval = 8
-        request.setValue("ThanhPhongVu/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("HungManhsTube/1.1 (iOS)", forHTTPHeaderField: "User-Agent")
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)

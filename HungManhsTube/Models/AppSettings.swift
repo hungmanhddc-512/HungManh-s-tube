@@ -24,6 +24,27 @@ enum ColorSchemePreference: String, CaseIterable, Identifiable {
     }
 }
 
+enum SleepTimerEndAction: String, CaseIterable, Identifiable {
+    case pauseAndExit
+    case pauseOnly
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .pauseAndExit: return "Dừng phát & tắt ứng dụng"
+        case .pauseOnly: return "Chỉ dừng phát video/nhạc"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .pauseAndExit: return "Dừng video, tắt âm thanh nền và tự động đóng ứng dụng."
+        case .pauseOnly: return "Tạm dừng phát và giữ nguyên ứng dụng."
+        }
+    }
+}
+
 @MainActor
 final class AppSettings: ObservableObject {
     @AppStorage("adBlockEnabled") var adBlockEnabled: Bool = true
@@ -36,6 +57,8 @@ final class AppSettings: ObservableObject {
     @AppStorage("sponsorSkipIntroOutro") var sponsorSkipIntroOutro: Bool = false
     @AppStorage("autoDismissContinueWatching") var autoDismissContinueWatching: Bool = true
     @AppStorage("colorSchemePreferenceRaw") private var colorSchemePreferenceRaw: String = ColorSchemePreference.dark.rawValue
+    @AppStorage("sleepTimerEndActionRaw") private var sleepTimerEndActionRaw: String = SleepTimerEndAction.pauseAndExit.rawValue
+    @AppStorage("sleepTimerFadeOutAudio") var sleepTimerFadeOutAudio: Bool = true
 
     @AppStorage("totalBlockedAds") var totalBlockedAds: Int = 0
     @AppStorage("totalSkippedSponsors") var totalSkippedSponsors: Int = 0
@@ -47,6 +70,14 @@ final class AppSettings: ObservableObject {
         get { ColorSchemePreference(rawValue: colorSchemePreferenceRaw) ?? .dark }
         set {
             colorSchemePreferenceRaw = newValue.rawValue
+            objectWillChange.send()
+        }
+    }
+
+    var sleepTimerEndAction: SleepTimerEndAction {
+        get { SleepTimerEndAction(rawValue: sleepTimerEndActionRaw) ?? .pauseAndExit }
+        set {
+            sleepTimerEndActionRaw = newValue.rawValue
             objectWillChange.send()
         }
     }
