@@ -4,12 +4,14 @@ import SwiftUI
 struct HungManhsTubeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var settings = AppSettings()
+    @StateObject private var sleepTimer = SleepTimerManager()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(sleepTimer: sleepTimer)
                 .environmentObject(settings)
+                .environment(\.locale, Locale(identifier: "vi_VN"))
                 .preferredColorScheme(settings.colorSchemePreference.colorScheme)
                 .onAppear {
                     AudioSessionManager.shared.configure(
@@ -36,6 +38,7 @@ struct HungManhsTubeApp: App {
         let needsPlaybackSession = settings.backgroundAudioEnabled || settings.pipEnabled
         switch phase {
         case .active:
+            sleepTimer.checkExpirationIfNeeded()
             AudioSessionManager.shared.configure(backgroundAudioEnabled: needsPlaybackSession)
         case .background:
             if needsPlaybackSession {
@@ -54,7 +57,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        AudioSessionManager.shared.configure(backgroundAudioEnabled: true)
+        let defaults = UserDefaults.standard
+        let bgEnabled = defaults.object(forKey: "backgroundAudioEnabled") as? Bool ?? true
+        let pipEnabled = defaults.object(forKey: "pipEnabled") as? Bool ?? true
+        AudioSessionManager.shared.configure(backgroundAudioEnabled: bgEnabled || pipEnabled)
         application.beginReceivingRemoteControlEvents()
         return true
     }
