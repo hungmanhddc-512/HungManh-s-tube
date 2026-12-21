@@ -4,6 +4,7 @@ options:
   developmentLanguage: vi
   deploymentTarget:
     iOS: "16.0"
+    macOS: "13.0"
 targets:
   HungManhsTube:
     type: application
@@ -22,5 +23,27 @@ targets:
         CURRENT_PROJECT_VERSION: 3
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME: AccentColor
+  HungManhsTubeMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: HungManhsTube
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        INFOPLIST_FILE: HungManhsTubeMac/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.hungmanhstube.macos
+        DEVELOPMENT_LANGUAGE: vi
+        SWIFT_EMIT_LOC_STRINGS: NO
+        MARKETING_VERSION: 1.2.0
+        CURRENT_PROJECT_VERSION: 3
+        SWIFT_VERSION: "5.0"
+        ARCHS: "arm64 x86_64"
+        ONLY_ACTIVE_ARCH: NO
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_HARDENED_RUNTIME: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME: AccentColor
