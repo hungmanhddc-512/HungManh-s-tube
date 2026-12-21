@@ -1,6 +1,10 @@
 import Combine
 import Foundation
+#if os(iOS)
 import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 enum SleepTimerMode: Equatable {
     case off
@@ -164,21 +168,25 @@ final class SleepTimerManager: ObservableObject {
         // 1. Stop video playback, exit PiP, and disable auto-resume in JS immediately.
         webViewStore?.stopPlaybackForSleep()
 
-        // 2. Release AVAudioSession so iOS stops background audio immediately.
+        // 2. Release iOS AVAudioSession when applicable.
+        #if os(iOS)
         AudioSessionManager.shared.deactivateForSleep()
+        #endif
 
         switch action {
         case .pauseOnly:
             webViewStore?.showToast("Đã hết giờ hẹn — đã dừng phát")
         case .pauseAndExit:
             webViewStore?.showToast("Đã hết giờ hẹn — đang tắt ứng dụng...")
-            // Give WebView & AVAudioSession a brief moment to flush pause/deactivation,
-            // then suspend and exit cleanly.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                #if os(iOS)
                 UIControl().sendAction(#selector(URLSessionTask.suspend), to: UIApplication.shared, for: nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                     exit(0)
                 }
+                #elseif os(macOS)
+                NSApplication.shared.terminate(nil)
+                #endif
             }
         }
     }

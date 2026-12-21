@@ -2,7 +2,7 @@ import Foundation
 import WebKit
 
 enum AdBlockRules {
-    static let identifier = "com.hungmanhstube.adblock.rules.v3"
+    static let identifier = "com.hungmanhstube.adblock.rules.v4"
 
     /// Apple WebKit Content Blocker rules (fast anchored regexes, no slow mid-string wildcards).
     /// Note: ad_break / get_midroll_info are answered with instant 200 OK `{}` in JS so YouTube's
@@ -94,7 +94,7 @@ enum AdBlockRules {
         },
         "action": {
           "type": "css-display-none",
-          "selector": "ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer, ytm-in-feed-ad-layout-renderer, ad-slot-renderer, ytm-ad-slot-renderer, ytm-companion-ad-renderer, ytm-statement-banner-renderer, ytm-mealbar-promo-renderer, ytm-upsell-dialog-renderer, ytm-brand-video-singleton-renderer, ytd-ad-slot-renderer, #masthead-ad, .ytp-ad-overlay-container, .ytp-ad-message-container, .ytp-ad-action-interstitial, .ytp-ad-player-overlay, .ytp-ad-player-overlay-layout, .ytp-ad-preview-container, .ytp-ad-skip-button-container, .ytp-ad-skip-button-slot"
+          "selector": "ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer, ytm-in-feed-ad-layout-renderer, ad-slot-renderer, ytm-ad-slot-renderer, ytm-companion-ad-renderer, ytm-statement-banner-renderer, ytm-mealbar-promo-renderer, ytm-upsell-dialog-renderer, ytm-brand-video-singleton-renderer, ytd-ad-slot-renderer, ytd-promoted-sparkles-web-renderer, ytd-promoted-video-renderer, ytd-in-feed-ad-layout-renderer, ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-action-companion-ad-renderer, ytd-display-ad-renderer, ytd-masthead-ad-v3-renderer, ytd-player-legacy-desktop-watch-ads-renderer, ytd-mealbar-promo-renderer, #player-ads, #masthead-ad, .ytp-ad-overlay-container, .ytp-ad-message-container, .ytp-ad-action-interstitial, .ytp-ad-player-overlay, .ytp-ad-player-overlay-layout, .ytp-ad-preview-container, .ytp-ad-skip-button-container, .ytp-ad-skip-button-slot"
         }
       }
     ]
