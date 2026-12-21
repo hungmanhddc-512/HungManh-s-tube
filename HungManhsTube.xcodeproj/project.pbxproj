@@ -19,6 +19,18 @@
 		B1000001000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000A /* Assets.xcassets */; };
 		B1000001000000000000000B /* SleepTimerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000C /* SleepTimerManager.swift */; };
 		B1000001000000000000000C /* SleepTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000D /* SleepTimerView.swift */; };
+		C10000010000000000000001 /* HungManhsTubeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* HungManhsTubeApp.swift */; };
+		C10000010000000000000002 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000002 /* AppSettings.swift */; };
+		C10000010000000000000003 /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000003 /* AudioSessionManager.swift */; };
+		C10000010000000000000004 /* AdBlockRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000004 /* AdBlockRules.swift */; };
+		C10000010000000000000005 /* YouTubeScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000005 /* YouTubeScripts.swift */; };
+		C10000010000000000000006 /* SponsorBlockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000006 /* SponsorBlockService.swift */; };
+		C10000010000000000000007 /* YouTubeWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000007 /* YouTubeWebView.swift */; };
+		C10000010000000000000008 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000008 /* ContentView.swift */; };
+		C10000010000000000000009 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000009 /* SettingsView.swift */; };
+		C1000001000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000A /* Assets.xcassets */; };
+		C1000001000000000000000B /* SleepTimerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000C /* SleepTimerManager.swift */; };
+		C1000001000000000000000C /* SleepTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000001000000000000000D /* SleepTimerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,10 +48,19 @@
 		B2000001000000000000000B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B2000001000000000000000C /* SleepTimerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTimerManager.swift; sourceTree = "<group>"; };
 		B2000001000000000000000D /* SleepTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTimerView.swift; sourceTree = "<group>"; };
+		C20000010000000000000000 /* HungManhsTubeMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HungManhsTubeMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C20000010000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		B30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C30000010000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -53,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				B40000010000000000000002 /* HungManhsTube */,
+				C40000010000000000000001 /* HungManhsTubeMac */,
 				B40000010000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,8 +135,17 @@
 			isa = PBXGroup;
 			children = (
 				B20000010000000000000000 /* HungManhsTube.app */,
+				C20000010000000000000000 /* HungManhsTubeMac.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		C40000010000000000000001 /* HungManhsTubeMac */ = {
+			isa = PBXGroup;
+			children = (
+				C20000010000000000000001 /* Info.plist */,
+			);
+			path = HungManhsTubeMac;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -137,6 +168,23 @@
 			productReference = B20000010000000000000000 /* HungManhsTube.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C50000010000000000000001 /* HungManhsTubeMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C80000010000000000000001 /* Build configuration list for PBXNativeTarget "HungManhsTubeMac" */;
+			buildPhases = (
+				C60000010000000000000001 /* Sources */,
+				C30000010000000000000001 /* Frameworks */,
+				C60000010000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HungManhsTubeMac;
+			productName = HungManhsTubeMac;
+			productReference = C20000010000000000000000 /* HungManhsTubeMac.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -148,6 +196,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					B50000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					C50000010000000000000001 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -165,6 +216,7 @@
 			projectRoot = "";
 			targets = (
 				B50000010000000000000001 /* HungManhsTube */,
+				C50000010000000000000001 /* HungManhsTubeMac */,
 			);
 		};
 /* End PBXProject section */
@@ -175,6 +227,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1000001000000000000000A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C60000010000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1000001000000000000000A /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -196,6 +256,24 @@
 				B10000010000000000000009 /* SettingsView.swift in Sources */,
 				B1000001000000000000000B /* SleepTimerManager.swift in Sources */,
 				B1000001000000000000000C /* SleepTimerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C60000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000010000000000000001 /* HungManhsTubeApp.swift in Sources */,
+				C10000010000000000000002 /* AppSettings.swift in Sources */,
+				C10000010000000000000003 /* AudioSessionManager.swift in Sources */,
+				C10000010000000000000004 /* AdBlockRules.swift in Sources */,
+				C10000010000000000000005 /* YouTubeScripts.swift in Sources */,
+				C10000010000000000000006 /* SponsorBlockService.swift in Sources */,
+				C10000010000000000000007 /* YouTubeWebView.swift in Sources */,
+				C10000010000000000000008 /* ContentView.swift in Sources */,
+				C10000010000000000000009 /* SettingsView.swift in Sources */,
+				C1000001000000000000000B /* SleepTimerManager.swift in Sources */,
+				C1000001000000000000000C /* SleepTimerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -221,11 +299,9 @@
 					"DEBUG=1",
 					"$(inherited)",
 				);
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -244,9 +320,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_FAST_MATH = YES;
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -272,6 +346,8 @@
 				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hungmanhstube.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -298,9 +374,70 @@
 				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hungmanhstube.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C90000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64 x86_64";
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_LANGUAGE = vi;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HungManhsTubeMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hungmanhstube.macos;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C90000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64 x86_64";
+				ASSETCATALOG_COMPILER_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_LANGUAGE = vi;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HungManhsTubeMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.2.0;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hungmanhstube.macos;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};
@@ -321,6 +458,15 @@
 			buildConfigurations = (
 				B90000010000000000000003 /* Debug */,
 				B90000010000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C80000010000000000000001 /* Build configuration list for PBXNativeTarget "HungManhsTubeMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C90000010000000000000001 /* Debug */,
+				C90000010000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
