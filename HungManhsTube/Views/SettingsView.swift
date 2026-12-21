@@ -39,6 +39,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.tertiary)
                         }
                     }
+                    .buttonStyle(.plain)
 
                     Picker("Khi hết giờ", selection: Binding(
                         get: { settings.sleepTimerEndAction },
@@ -66,7 +67,11 @@ struct SettingsView: View {
                     .tint(.green)
 
                     Toggle(isOn: $settings.backgroundAudioEnabled) {
+                        #if os(macOS)
+                        Label("Phát nhạc nền khi ẩn cửa sổ", systemImage: "headphones")
+                        #else
                         Label("Phát nhạc nền khi tắt màn hình", systemImage: "headphones")
+                        #endif
                     }
                     .tint(.red)
 
@@ -183,8 +188,13 @@ struct SettingsView: View {
                     }
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .navigationTitle("Hùng Mạnh's Tube")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Xong") {

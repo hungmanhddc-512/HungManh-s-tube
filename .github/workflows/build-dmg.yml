@@ -1,0 +1,95 @@
+name: Build Hung Manh's Tube macOS DMG
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner to use"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-26
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build Universal macOS app (Intel + Apple Silicon, macOS 13+)
+        run: |
+          xcodebuild \
+            -project HungManhsTube.xcodeproj \
+            -scheme HungManhsTubeMac \
+            -configuration Release \
+            -sdk macosx \
+            -derivedDataPath build \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Package macOS DMG installer
+        run: |
+          APP_SRC="build/Build/Products/Release/HungManhsTubeMac.app"
+          test -d "$APP_SRC"
+          lipo -info "$APP_SRC/Contents/MacOS/HungManhsTubeMac"
+
+          rm -rf dmg_stage HungManhsTube-macOS.dmg
+          mkdir -p dmg_stage
+          cp -R "$APP_SRC" "dmg_stage/Hùng Mạnh's Tube.app"
+
+          # Keep only Vietnamese localization pack
+          find "dmg_stage/Hùng Mạnh's Tube.app" -maxdepth 3 -name "*.lproj" ! -name "vi.lproj" -exec rm -rf {} +
+
+          # Ad-hoc sign bundle so macOS verifies bundle integrity cleanly
+          codesign --force --deep --sign - "dmg_stage/Hùng Mạnh's Tube.app"
+
+          # Add standard Applications shortcut for drag-and-drop install
+          ln -s /Applications dmg_stage/Applications
+
+          hdiutil create \
+            -volname "Hùng Mạnh's Tube" \
+            -srcfolder dmg_stage \
+            -ov \
+            -format UDZO \
+            HungManhsTube-macOS.dmg
+
+          ls -lh HungManhsTube-macOS.dmg
+
+      - name: Upload Hung Manh's Tube macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HungManhsTube-macOS-DMG
+          path: HungManhsTube-macOS.dmg
+          retention-days: 30
+
+      - name: Publish DMG to Latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest \
+              --title "Hùng Mạnh's Tube (Latest IPA & macOS DMG)" \
+              --notes "Bản build tự động mới nhất cho iPhone (HungManhsTube-unsigned.ipa) và macOS Universal Intel/Apple Silicon (HungManhsTube-macOS.dmg)."
+          else
+            gh release edit latest \
+              --title "Hùng Mạnh's Tube (Latest IPA & macOS DMG)" \
+              --notes "Bản build tự động mới nhất cho iPhone (HungManhsTube-unsigned.ipa) và macOS Universal Intel/Apple Silicon (HungManhsTube-macOS.dmg)."
+          fi
+          gh release upload latest HungManhsTube-macOS.dmg --clobber

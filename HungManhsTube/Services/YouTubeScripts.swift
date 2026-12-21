@@ -76,7 +76,7 @@ enum YouTubeScripts {
     static func earlyBootstrapJS(adBlockEnabled: Bool, hideShortsEnabled: Bool) -> String {
         var cssParts: [String] = [
             """
-            /* Immediately hide original YouTube header logo & country code so "YouTube" never flashes */
+            /* Immediately hide original YouTube header logo & country code (Mobile + Desktop macOS) */
             ytm-home-logo svg,
             ytm-home-logo yt-icon,
             ytm-home-logo c3-icon,
@@ -89,6 +89,11 @@ enum YouTubeScripts {
             .mobile-topbar-header-endpoint #country-code,
             #home-icon svg,
             #home-icon .yt-icon-shape,
+            ytd-topbar-logo-renderer svg,
+            ytd-topbar-logo-renderer yt-icon,
+            ytd-topbar-logo-renderer #logo-icon,
+            ytd-topbar-logo-renderer #country-code,
+            ytd-topbar-logo-renderer .ytd-topbar-logo-renderer#country-code,
             ytm-mobile-topbar-renderer .open-app-button,
             ytm-mobile-topbar-renderer [href*="open_app"],
             button[aria-label*="Mở ứng dụng"],
@@ -97,18 +102,21 @@ enum YouTubeScripts {
             }
 
             ytm-home-logo,
-            .mobile-topbar-header-endpoint {
+            .mobile-topbar-header-endpoint,
+            ytd-topbar-logo-renderer,
+            ytd-topbar-logo-renderer a#logo {
               display: inline-flex !important;
               align-items: center !important;
               width: auto !important;
-              max-width: 220px !important;
+              max-width: 240px !important;
               overflow: visible !important;
               text-decoration: none !important;
             }
 
             /* Instant pre-hydration fallback title before DOM branding badge mounts */
             ytm-home-logo:not([data-hmtube-branded="1"])::before,
-            .mobile-topbar-header-endpoint:not([data-hmtube-branded="1"])::before {
+            .mobile-topbar-header-endpoint:not([data-hmtube-branded="1"])::before,
+            ytd-topbar-logo-renderer a#logo:not([data-hmtube-branded="1"])::before {
               content: "Hùng Mạnh's Tube";
               font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
               font-size: 16px;
@@ -175,6 +183,20 @@ enum YouTubeScripts {
                 ytm-upsell-dialog-renderer,
                 ytm-brand-video-singleton-renderer,
                 ytd-ad-slot-renderer,
+                ytd-promoted-sparkles-web-renderer,
+                ytd-promoted-video-renderer,
+                ytd-in-feed-ad-layout-renderer,
+                ytd-banner-promo-renderer,
+                ytd-statement-banner-renderer,
+                ytd-action-companion-ad-renderer,
+                ytd-display-ad-renderer,
+                ytd-masthead-ad-v3-renderer,
+                ytd-player-legacy-desktop-watch-ads-renderer,
+                ytd-mealbar-promo-renderer,
+                ytd-enforcement-message-view-model,
+                tp-yt-paper-dialog:has(ytd-enforcement-message-view-model),
+                ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
+                #player-ads,
                 #masthead-ad,
                 .ad-container,
                 .upsell-dialog-lightbox,
@@ -211,7 +233,14 @@ enum YouTubeScripts {
                 ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model),
                 ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2),
                 grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
-                grid-shelf-view-model:has(ytm-shorts-lockup-view-model-v2) {
+                grid-shelf-view-model:has(ytm-shorts-lockup-view-model-v2),
+                ytd-reel-shelf-renderer,
+                ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+                ytd-guide-entry-renderer:has(a[title="Shorts"]),
+                ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+                ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+                ytd-rich-item-renderer:has(a[href^="/shorts"]),
+                ytd-video-renderer:has(a[href^="/shorts"]) {
                   display: none !important;
                   height: 0 !important;
                   margin: 0 !important;
@@ -1214,7 +1243,7 @@ enum YouTubeScripts {
               document.title = document.title.replace(/\bYouTube\b/gi, BRAND_NAME);
             }
 
-            const logoHosts = document.querySelectorAll('ytm-home-logo, a.mobile-topbar-header-endpoint');
+            const logoHosts = document.querySelectorAll('ytm-home-logo, a.mobile-topbar-header-endpoint, ytd-topbar-logo-renderer a#logo');
             for (let i = 0; i < logoHosts.length; i++) {
               const host = logoHosts[i];
               // Avoid double-branding if parent ytm-home-logo already wraps a.mobile-topbar-header-endpoint
@@ -1227,8 +1256,9 @@ enum YouTubeScripts {
               }
               host.setAttribute('data-hmtube-branded', '1');
               host.setAttribute('aria-label', BRAND_NAME);
+              host.setAttribute('title', BRAND_NAME);
 
-              const targetContainer = host.querySelector('a, button') || host;
+              const targetContainer = (host.tagName.toLowerCase() === 'a' ? host : (host.querySelector('a, button') || host));
               targetContainer.setAttribute('data-hmtube-branded', '1');
               if (!targetContainer.querySelector('.hmtube-brand-wrap')) {
                 const wrap = document.createElement('span');
@@ -1254,8 +1284,8 @@ enum YouTubeScripts {
               }
             }
 
-            // Replace search input placeholder mentioning YouTube
-            const searchInputs = document.querySelectorAll('input[type="search"], input.searchbox-input, input[name="search_query"]');
+            // Replace search input placeholder mentioning YouTube (Mobile + Desktop)
+            const searchInputs = document.querySelectorAll('input[type="search"], input.searchbox-input, input[name="search_query"], input#search');
             for (let i = 0; i < searchInputs.length; i++) {
               const inp = searchInputs[i];
               if (inp.placeholder && /youtube/i.test(inp.placeholder)) {

@@ -25,6 +25,15 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            #if os(macOS)
+            ControlBar(
+                webViewStore: webViewStore,
+                sleepTimer: sleepTimer,
+                isShowingSettings: $isShowingSettings,
+                isShowingSleepTimer: $isShowingSleepTimer
+            )
+            #endif
+
             LoadingProgressBar(webViewStore: webViewStore)
 
             ZStack(alignment: .bottom) {
@@ -35,23 +44,55 @@ struct ContentView: View {
                     scriptConfig: scriptConfig,
                     sponsorCategories: settings.activeSponsorCategories
                 )
+                #if os(iOS)
                 .ignoresSafeArea(edges: .horizontal)
+                #endif
 
                 ToastBanner(webViewStore: webViewStore)
                 LoadErrorOverlay(webViewStore: webViewStore)
             }
 
-            BottomControlBar(
+            #if os(iOS)
+            ControlBar(
                 webViewStore: webViewStore,
                 sleepTimer: sleepTimer,
                 isShowingSettings: $isShowingSettings,
                 isShowingSleepTimer: $isShowingSleepTimer
             )
+            #endif
         }
+        #if os(iOS)
         .background(Color(red: 0.06, green: 0.06, blue: 0.06).ignoresSafeArea())
+        #else
+        .background(Color(red: 0.06, green: 0.06, blue: 0.06))
+        .frame(minWidth: 820, minHeight: 540)
+        #endif
         .onAppear {
             sleepTimer.bind(webViewStore: webViewStore, settings: settings)
         }
+        #if os(macOS)
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacGoHome)) { _ in
+            webViewStore.goHome()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacReload)) { _ in
+            webViewStore.reload()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacGoBack)) { _ in
+            webViewStore.goBack()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacGoForward)) { _ in
+            webViewStore.goForward()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacTogglePiP)) { _ in
+            webViewStore.togglePictureInPicture()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacOpenSleepTimer)) { _ in
+            isShowingSleepTimer = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hmTubeMacOpenSettings)) { _ in
+            isShowingSettings = true
+        }
+        #endif
         .sheet(isPresented: $isShowingSettings) {
             SettingsView(
                 webViewStore: webViewStore,
@@ -64,16 +105,23 @@ struct ContentView: View {
                 }
             )
             .environmentObject(settings)
+            #if os(macOS)
+            .frame(minWidth: 480, minHeight: 560)
+            #endif
         }
         .sheet(isPresented: $isShowingSleepTimer) {
             SleepTimerView(sleepTimer: sleepTimer)
                 .environmentObject(settings)
+                #if os(iOS)
                 .presentationDetents([.medium, .large])
+                #elseif os(macOS)
+                .frame(minWidth: 440, minHeight: 520)
+                #endif
         }
     }
 }
 
-// MARK: - Isolated Subviews (prevents WKWebView updateUIView churn on progress / timer ticks)
+// MARK: - Isolated Subviews (prevents WKWebView update churn on progress / timer ticks)
 
 private struct LoadingProgressBar: View {
     @ObservedObject var webViewStore: YouTubeWebViewStore
@@ -150,16 +198,21 @@ private struct SleepTimerBarButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Image(systemName: sleepTimer.isActive ? "moon.zzz.fill" : "timer")
                     .font(.system(size: 13, weight: .semibold))
                 if let badge = sleepTimer.compactBadgeText {
                     Text(badge)
                         .font(.caption2.monospacedDigit().weight(.bold))
                         .lineLimit(1)
+                } else {
+                    #if os(macOS)
+                    Text("Hẹn giờ")
+                        .font(.caption.weight(.medium))
+                    #endif
                 }
             }
-            .padding(.horizontal, sleepTimer.isActive ? 8 : 7)
+            .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .background(
                 Capsule()
@@ -167,11 +220,12 @@ private struct SleepTimerBarButton: View {
             )
             .foregroundStyle(sleepTimer.isActive ? Color.orange : Color.primary)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Hẹn giờ tắt ứng dụng")
     }
 }
 
-private struct BottomControlBar: View {
+private struct ControlBar: View {
     @EnvironmentObject var settings: AppSettings
     @ObservedObject var webViewStore: YouTubeWebViewStore
     let sleepTimer: SleepTimerManager
@@ -183,7 +237,7 @@ private struct BottomControlBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             barButton(
                 systemImage: "chevron.left",
                 label: "Quay lại",
@@ -214,59 +268,92 @@ private struct BottomControlBar: View {
                 webViewStore.reload()
             }
 
+            #if os(macOS)
+            Spacer(minLength: 12)
+            HStack(spacing: 6) {
+                Image(systemName: "play.rectangle.fill")
+                    .foregroundStyle(.red)
+                Text("Hùng Mạnh's Tube")
+                    .font(.subheadline.weight(.bold))
+            }
+            Spacer(minLength: 12)
+            #else
             Spacer(minLength: 2)
+            #endif
 
             // Picture-in-Picture (PiP) button
             if settings.pipEnabled {
                 Button {
                     webViewStore.togglePictureInPicture()
                 } label: {
-                    Image(systemName: webViewStore.isPiPActive ? "pip.exit" : "pip.enter")
-                        .font(.system(size: 13, weight: .semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule()
-                                .fill(webViewStore.isPiPActive ? Color.blue.opacity(0.28) : Color.secondary.opacity(0.18))
-                        )
-                        .foregroundStyle(webViewStore.isPiPActive ? Color.blue : Color.primary)
+                    HStack(spacing: 4) {
+                        Image(systemName: webViewStore.isPiPActive ? "pip.exit" : "pip.enter")
+                            .font(.system(size: 13, weight: .semibold))
+                        #if os(macOS)
+                        Text("PiP")
+                            .font(.caption.weight(.medium))
+                        #endif
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule()
+                            .fill(webViewStore.isPiPActive ? Color.blue.opacity(0.28) : Color.secondary.opacity(0.18))
+                    )
+                    .foregroundStyle(webViewStore.isPiPActive ? Color.blue : Color.primary)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Bật hoặc tắt cửa sổ nổi PiP")
             }
 
-            // Quick toggle for Background Audio
+            // Quick toggle for Background Playback
             Button {
                 settings.backgroundAudioEnabled.toggle()
+                #if os(macOS)
+                webViewStore.showToast(
+                    settings.backgroundAudioEnabled
+                        ? "Đã bật phát nền khi ẩn cửa sổ"
+                        : "Đã tắt phát nền"
+                )
+                #else
                 webViewStore.showToast(
                     settings.backgroundAudioEnabled
                         ? "Đã bật phát nhạc nền khi tắt màn hình"
                         : "Đã tắt phát nhạc nền"
                 )
+                #endif
             } label: {
-                Image(systemName: settings.backgroundAudioEnabled ? "headphones" : "speaker.slash")
-                    .font(.system(size: 13, weight: .semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule()
-                            .fill(settings.backgroundAudioEnabled ? Color.red.opacity(0.22) : Color.secondary.opacity(0.18))
-                    )
-                    .foregroundStyle(settings.backgroundAudioEnabled ? Color.red : Color.secondary)
+                HStack(spacing: 4) {
+                    Image(systemName: settings.backgroundAudioEnabled ? "headphones" : "speaker.slash")
+                        .font(.system(size: 13, weight: .semibold))
+                    #if os(macOS)
+                    Text("Chạy nền")
+                        .font(.caption.weight(.medium))
+                    #endif
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule()
+                        .fill(settings.backgroundAudioEnabled ? Color.red.opacity(0.22) : Color.secondary.opacity(0.18))
+                )
+                .foregroundStyle(settings.backgroundAudioEnabled ? Color.red : Color.secondary)
             }
-            .padding(.leading, 3)
-            .accessibilityLabel("Phát nhạc nền khi tắt màn hình")
+            .buttonStyle(.plain)
+            .padding(.leading, 2)
+            .accessibilityLabel("Phát nền")
 
-            // Sleep Timer quick pill (isolated view so 1s timer ticks never re-render WKWebView)
+            // Sleep Timer quick pill
             SleepTimerBarButton(sleepTimer: sleepTimer) {
                 isShowingSleepTimer = true
             }
-            .padding(.leading, 3)
+            .padding(.leading, 2)
 
             // AdBlock + SponsorBlock status pill
             Button {
                 isShowingSettings = true
             } label: {
-                HStack(spacing: 2) {
+                HStack(spacing: 3) {
                     Image(systemName: settings.adBlockEnabled ? "shield.checkered" : "shield.slash")
                         .font(.system(size: 13, weight: .semibold))
                     if settings.adBlockEnabled && sessionBlockedTotal > 0 {
@@ -275,7 +362,7 @@ private struct BottomControlBar: View {
                             .lineLimit(1)
                     }
                 }
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .background(
                     Capsule()
@@ -283,7 +370,8 @@ private struct BottomControlBar: View {
                 )
                 .foregroundStyle(settings.adBlockEnabled ? Color.green : Color.secondary)
             }
-            .padding(.leading, 3)
+            .buttonStyle(.plain)
+            .padding(.leading, 2)
             .accessibilityLabel("Cài đặt chặn quảng cáo")
 
             barButton(
@@ -293,13 +381,18 @@ private struct BottomControlBar: View {
                 isShowingSettings = true
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 6)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .background(Color(red: 0.08, green: 0.08, blue: 0.08))
+        #if os(macOS)
+        .overlay(alignment: .bottom) {
+            Divider().background(Color.white.opacity(0.12))
+        }
+        #else
         .overlay(alignment: .top) {
             Divider().background(Color.white.opacity(0.1))
         }
+        #endif
     }
 
     private func barButton(
@@ -311,9 +404,10 @@ private struct BottomControlBar: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 15, weight: .medium))
-                .frame(width: 32, height: 34)
+                .frame(width: 30, height: 30)
                 .foregroundStyle(disabled ? Color.gray.opacity(0.4) : Color.primary)
         }
+        .buttonStyle(.plain)
         .disabled(disabled)
         .accessibilityLabel(label)
     }

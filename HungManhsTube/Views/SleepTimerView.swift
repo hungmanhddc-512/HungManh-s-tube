@@ -60,6 +60,7 @@ struct SleepTimerView: View {
                             }
                         }
                     }
+                    .buttonStyle(.plain)
                 }
 
                 Section("Tùy chỉnh số phút") {
@@ -108,8 +109,13 @@ struct SleepTimerView: View {
                     Text(settings.sleepTimerEndAction.subtitle)
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .navigationTitle("Hẹn giờ tắt ứng dụng")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Xong") {

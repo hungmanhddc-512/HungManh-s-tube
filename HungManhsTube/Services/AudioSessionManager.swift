@@ -1,3 +1,4 @@
+#if os(iOS)
 import AVFoundation
 import MediaPlayer
 import UIKit
@@ -185,3 +186,4 @@ final class AudioSessionManager {
 extension Notification.Name {
     static let hmTubeShouldResumePlayback = Notification.Name("hmTubeShouldResumePlayback")
 }
+#endif

@@ -1,8 +1,12 @@
 import Combine
 import MediaPlayer
 import SwiftUI
-import UIKit
 import WebKit
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 @MainActor
 final class YouTubeWebViewStore: ObservableObject {
@@ -20,7 +24,11 @@ final class YouTubeWebViewStore: ObservableObject {
     fileprivate var onStopForSleep: (() -> Void)?
     private var toastDismissTask: Task<Void, Never>?
 
+    #if os(macOS)
+    static let homeURL = URL(string: "https://www.youtube.com/?hl=vi&gl=VN")!
+    #else
     static let homeURL = URL(string: "https://m.youtube.com/?hl=vi&gl=VN")!
+    #endif
 
     static func makeRequest(url: URL) -> URLRequest {
         var request = URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 30)
@@ -135,6 +143,7 @@ final class YouTubeWebViewStore: ObservableObject {
     }
 }
 
+#if os(iOS)
 struct YouTubeWebView: UIViewRepresentable {
     let store: YouTubeWebViewStore
     let settings: AppSettings
@@ -142,8 +151,8 @@ struct YouTubeWebView: UIViewRepresentable {
     let scriptConfig: YouTubeScriptConfig
     let sponsorCategories: [String]
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(
+    func makeCoordinator() -> YouTubeWebViewCoordinator {
+        YouTubeWebViewCoordinator(
             store: store,
             settings: settings,
             sleepTimer: sleepTimer,
@@ -170,7 +179,6 @@ struct YouTubeWebView: UIViewRepresentable {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.suppressesIncrementalRendering = false
         configuration.websiteDataStore = .default()
-        // Append Safari tokens to the device's real iOS WebKit UA for optimal native codec & HLS streaming.
         configuration.applicationNameForUserAgent = "Version/18.2 Mobile/15E148 Safari/604.1"
 
         let darkColor = UIColor(red: 0.06, green: 0.06, blue: 0.06, alpha: 1.0)
@@ -189,7 +197,7 @@ struct YouTubeWebView: UIViewRepresentable {
         refreshControl.tintColor = .white
         refreshControl.addTarget(
             context.coordinator,
-            action: #selector(Coordinator.handleRefresh(_:)),
+            action: #selector(YouTubeWebViewCoordinator.handleRefresh(_:)),
             for: .valueChanged
         )
         webView.scrollView.refreshControl = refreshControl
@@ -220,466 +228,582 @@ struct YouTubeWebView: UIViewRepresentable {
             newCategories: sponsorCategories
         )
     }
+}
+#elseif os(macOS)
+struct YouTubeWebView: NSViewRepresentable {
+    let store: YouTubeWebViewStore
+    let settings: AppSettings
+    let sleepTimer: SleepTimerManager
+    let scriptConfig: YouTubeScriptConfig
+    let sponsorCategories: [String]
 
-    // MARK: - Coordinator
+    func makeCoordinator() -> YouTubeWebViewCoordinator {
+        YouTubeWebViewCoordinator(
+            store: store,
+            settings: settings,
+            sleepTimer: sleepTimer,
+            initialConfig: scriptConfig,
+            initialCategories: sponsorCategories
+        )
+    }
 
-    @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
-        private let store: YouTubeWebViewStore
-        private let settings: AppSettings
-        private let sleepTimer: SleepTimerManager
-        private weak var webView: WKWebView?
+    func makeNSView(context: Context) -> WKWebView {
+        let userContentController = WKUserContentController()
+        let weakHandler = WeakScriptMessageHandler(delegate: context.coordinator)
+        userContentController.add(weakHandler, name: YouTubeScripts.messageHandlerName)
 
-        private var observations: [NSKeyValueObservation] = []
-        private var notificationObservers: [NSObjectProtocol] = []
-        private var remoteCommandTargets: [(MPRemoteCommand, Any)] = []
+        let scripts = YouTubeScripts.makeScripts(config: scriptConfig)
+        for script in scripts {
+            userContentController.addUserScript(script)
+        }
 
-        private var lastConfig: YouTubeScriptConfig
-        private var lastSponsorCategories: [String]
-        private var currentVideoId: String?
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController = userContentController
+        configuration.allowsAirPlayForMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.suppressesIncrementalRendering = false
+        configuration.preferences.isElementFullscreenEnabled = true
+        configuration.websiteDataStore = .default()
+        configuration.applicationNameForUserAgent = "Version/18.2 Safari/605.1.15"
 
-        // Lock-screen seamless playback state
-        private var isMediaPlaying = false
-        private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
-        private var backgroundResumeWorkItems: [DispatchWorkItem] = []
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
+        webView.allowsBackForwardNavigationGestures = true
+        webView.underPageBackgroundColor = NSColor(red: 0.06, green: 0.06, blue: 0.06, alpha: 1.0)
 
-        private static let allowedInAppDomains: [String] = [
-            "youtube.com",
-            "youtu.be",
-            "accounts.google.com",
-            "accounts.youtube.com",
-            "consent.youtube.com",
-            "consent.google.com",
-            "myaccount.google.com",
-            "gds.google.com",
-            "googleapis.com",
-            "gstatic.com"
+        store.webView = webView
+        context.coordinator.attach(to: webView)
+
+        let initialRequest = YouTubeWebViewStore.makeRequest(url: YouTubeWebViewStore.homeURL)
+        if scriptConfig.adBlockEnabled {
+            Task { @MainActor in
+                let ruleList = await AdBlockRules.loadOrCompile()
+                store.compiledRuleList = ruleList
+                if let ruleList {
+                    webView.configuration.userContentController.add(ruleList)
+                }
+                webView.load(initialRequest)
+            }
+        } else {
+            webView.load(initialRequest)
+        }
+
+        return webView
+    }
+
+    func updateNSView(_ nsView: WKWebView, context: Context) {
+        context.coordinator.syncSettingsIfNeeded(
+            newConfig: scriptConfig,
+            newCategories: sponsorCategories
+        )
+    }
+}
+#endif
+
+// MARK: - Shared Coordinator (iOS + macOS)
+
+@MainActor
+final class YouTubeWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    private let store: YouTubeWebViewStore
+    private let settings: AppSettings
+    private let sleepTimer: SleepTimerManager
+    private weak var webView: WKWebView?
+
+    private var observations: [NSKeyValueObservation] = []
+    private var notificationObservers: [NSObjectProtocol] = []
+    private var remoteCommandTargets: [(MPRemoteCommand, Any)] = []
+
+    private var lastConfig: YouTubeScriptConfig
+    private var lastSponsorCategories: [String]
+    private var currentVideoId: String?
+
+    private var isMediaPlaying = false
+    #if os(iOS)
+    private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
+    private var backgroundResumeWorkItems: [DispatchWorkItem] = []
+    #endif
+
+    private static let allowedInAppDomains: [String] = [
+        "youtube.com",
+        "youtu.be",
+        "accounts.google.com",
+        "accounts.youtube.com",
+        "consent.youtube.com",
+        "consent.google.com",
+        "myaccount.google.com",
+        "gds.google.com",
+        "googleapis.com",
+        "gstatic.com"
+    ]
+
+    init(
+        store: YouTubeWebViewStore,
+        settings: AppSettings,
+        sleepTimer: SleepTimerManager,
+        initialConfig: YouTubeScriptConfig,
+        initialCategories: [String]
+    ) {
+        self.store = store
+        self.settings = settings
+        self.sleepTimer = sleepTimer
+        self.lastConfig = initialConfig
+        self.lastSponsorCategories = initialCategories
+        super.init()
+        store.onStopForSleep = { [weak self] in
+            self?.isMediaPlaying = false
+            #if os(iOS)
+            self?.cancelBackgroundRecovery()
+            #endif
+        }
+        setupLifecycleObservers()
+        setupRemoteCommands()
+    }
+
+    deinit {
+        observations.forEach { $0.invalidate() }
+        notificationObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        remoteCommandTargets.forEach { command, target in
+            command.removeTarget(target)
+        }
+    }
+
+    func attach(to webView: WKWebView) {
+        self.webView = webView
+
+        observations = [
+            webView.observe(\.canGoBack, options: [.new]) { [weak self] wv, _ in
+                Task { @MainActor in self?.store.canGoBack = wv.canGoBack }
+            },
+            webView.observe(\.canGoForward, options: [.new]) { [weak self] wv, _ in
+                Task { @MainActor in self?.store.canGoForward = wv.canGoForward }
+            },
+            webView.observe(\.isLoading, options: [.new]) { [weak self] wv, _ in
+                Task { @MainActor in self?.store.isLoading = wv.isLoading }
+            },
+            webView.observe(\.estimatedProgress, options: [.new]) { [weak self] wv, _ in
+                Task { @MainActor in self?.store.estimatedProgress = wv.estimatedProgress }
+            },
+            webView.observe(\.url, options: [.new]) { [weak self] wv, _ in
+                Task { @MainActor in self?.store.currentURL = wv.url }
+            }
         ]
+    }
 
-        init(
-            store: YouTubeWebViewStore,
-            settings: AppSettings,
-            sleepTimer: SleepTimerManager,
-            initialConfig: YouTubeScriptConfig,
-            initialCategories: [String]
-        ) {
-            self.store = store
-            self.settings = settings
-            self.sleepTimer = sleepTimer
-            self.lastConfig = initialConfig
-            self.lastSponsorCategories = initialCategories
-            super.init()
-            store.onStopForSleep = { [weak self] in
-                self?.isMediaPlaying = false
-                self?.cancelBackgroundRecovery()
-            }
-            setupLifecycleObservers()
-            setupRemoteCommands()
+    func syncSettingsIfNeeded(newConfig: YouTubeScriptConfig, newCategories: [String]) {
+        if newConfig != lastConfig {
+            lastConfig = newConfig
+            lastSponsorCategories = newCategories
+            store.applySettings(config: newConfig, reloadAfter: true)
+            return
         }
 
-        deinit {
-            observations.forEach { $0.invalidate() }
-            notificationObservers.forEach { NotificationCenter.default.removeObserver($0) }
-            remoteCommandTargets.forEach { command, target in
-                command.removeTarget(target)
+        if newCategories != lastSponsorCategories {
+            lastSponsorCategories = newCategories
+            if settings.sponsorBlockEnabled, let videoId = currentVideoId {
+                fetchAndInjectSponsorSegments(for: videoId)
             }
         }
+    }
 
-        func attach(to webView: WKWebView) {
-            self.webView = webView
-
-            observations = [
-                webView.observe(\.canGoBack, options: [.new]) { [weak self] wv, _ in
-                    Task { @MainActor in self?.store.canGoBack = wv.canGoBack }
-                },
-                webView.observe(\.canGoForward, options: [.new]) { [weak self] wv, _ in
-                    Task { @MainActor in self?.store.canGoForward = wv.canGoForward }
-                },
-                webView.observe(\.isLoading, options: [.new]) { [weak self] wv, _ in
-                    Task { @MainActor in self?.store.isLoading = wv.isLoading }
-                },
-                webView.observe(\.estimatedProgress, options: [.new]) { [weak self] wv, _ in
-                    Task { @MainActor in self?.store.estimatedProgress = wv.estimatedProgress }
-                },
-                webView.observe(\.url, options: [.new]) { [weak self] wv, _ in
-                    Task { @MainActor in self?.store.currentURL = wv.url }
-                }
-            ]
+    #if os(iOS)
+    @objc func handleRefresh(_ sender: UIRefreshControl) {
+        webView?.reload()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            sender.endRefreshing()
         }
+    }
+    #endif
 
-        func syncSettingsIfNeeded(newConfig: YouTubeScriptConfig, newCategories: [String]) {
-            if newConfig != lastConfig {
-                lastConfig = newConfig
-                lastSponsorCategories = newCategories
-                store.applySettings(config: newConfig, reloadAfter: true)
-                return
-            }
+    // MARK: - SponsorBlock Native Fetch
 
-            if newCategories != lastSponsorCategories {
-                lastSponsorCategories = newCategories
-                if settings.sponsorBlockEnabled, let videoId = currentVideoId {
-                    fetchAndInjectSponsorSegments(for: videoId)
-                }
-            }
+    private func fetchAndInjectSponsorSegments(for videoId: String) {
+        guard settings.sponsorBlockEnabled, !videoId.isEmpty else { return }
+        let categories = settings.activeSponsorCategories
+
+        Task { @MainActor [weak self] in
+            let segments = await SponsorBlockService.shared.fetchSegments(
+                for: videoId,
+                categories: categories
+            )
+            guard let self, self.currentVideoId == videoId else { return }
+
+            guard
+                let videoIdJSONData = try? JSONEncoder().encode(videoId),
+                let videoIdJSON = String(data: videoIdJSONData, encoding: .utf8),
+                let segmentsJSONData = try? JSONEncoder().encode(segments),
+                let segmentsJSON = String(data: segmentsJSONData, encoding: .utf8)
+            else { return }
+
+            let js = "window.__hmTubeSetSponsorSegments && window.__hmTubeSetSponsorSegments(\(videoIdJSON), \(segmentsJSON));"
+            self.webView?.evaluateJavaScript(js, completionHandler: nil)
         }
+    }
 
-        @objc func handleRefresh(_ sender: UIRefreshControl) {
-            webView?.reload()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                sender.endRefreshing()
-            }
-        }
+    // MARK: - Lifecycle & Background Playback
 
-        // MARK: - SponsorBlock Native Fetch
-
-        private func fetchAndInjectSponsorSegments(for videoId: String) {
-            guard settings.sponsorBlockEnabled, !videoId.isEmpty else { return }
-            let categories = settings.activeSponsorCategories
-
+    #if os(iOS)
+    private func beginBackgroundRecoveryTask() {
+        guard backgroundTaskID == .invalid else { return }
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "HungManhsTubeBackgroundAudio") { [weak self] in
             Task { @MainActor [weak self] in
-                let segments = await SponsorBlockService.shared.fetchSegments(
-                    for: videoId,
-                    categories: categories
-                )
-                guard let self, self.currentVideoId == videoId else { return }
-
-                guard
-                    let videoIdJSONData = try? JSONEncoder().encode(videoId),
-                    let videoIdJSON = String(data: videoIdJSONData, encoding: .utf8),
-                    let segmentsJSONData = try? JSONEncoder().encode(segments),
-                    let segmentsJSON = String(data: segmentsJSONData, encoding: .utf8)
-                else { return }
-
-                let js = "window.__hmTubeSetSponsorSegments && window.__hmTubeSetSponsorSegments(\(videoIdJSON), \(segmentsJSON));"
-                self.webView?.evaluateJavaScript(js, completionHandler: nil)
+                self?.endBackgroundRecoveryTask()
             }
         }
+    }
 
-        // MARK: - Seamless Lock-Screen Background Audio & Remote Controls
+    private func endBackgroundRecoveryTask() {
+        if backgroundTaskID != .invalid {
+            let id = backgroundTaskID
+            backgroundTaskID = .invalid
+            UIApplication.shared.endBackgroundTask(id)
+        }
+    }
 
-        private func beginBackgroundRecoveryTask() {
-            guard backgroundTaskID == .invalid else { return }
-            backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "HungManhsTubeBackgroundAudio") { [weak self] in
+    private func cancelBackgroundRecovery() {
+        backgroundResumeWorkItems.forEach { $0.cancel() }
+        backgroundResumeWorkItems.removeAll()
+        AudioSessionManager.shared.stopTransitionKeepAlive()
+        endBackgroundRecoveryTask()
+    }
+
+    private func scheduleBackgroundPlaybackRecovery() {
+        guard settings.backgroundAudioEnabled else { return }
+
+        beginBackgroundRecoveryTask()
+        AudioSessionManager.shared.startTransitionKeepAlive(maxDuration: 2.8)
+
+        backgroundResumeWorkItems.forEach { $0.cancel() }
+        backgroundResumeWorkItems.removeAll()
+
+        let delays: [TimeInterval] = [0.08, 0.28, 0.60, 1.05, 1.60, 2.20]
+        for (index, delay) in delays.enumerated() {
+            let isLast = index == delays.count - 1
+            let item = DispatchWorkItem { [weak self] in
                 Task { @MainActor [weak self] in
-                    self?.endBackgroundRecoveryTask()
-                }
-            }
-        }
-
-        private func endBackgroundRecoveryTask() {
-            if backgroundTaskID != .invalid {
-                let id = backgroundTaskID
-                backgroundTaskID = .invalid
-                UIApplication.shared.endBackgroundTask(id)
-            }
-        }
-
-        private func cancelBackgroundRecovery() {
-            backgroundResumeWorkItems.forEach { $0.cancel() }
-            backgroundResumeWorkItems.removeAll()
-            AudioSessionManager.shared.stopTransitionKeepAlive()
-            endBackgroundRecoveryTask()
-        }
-
-        private func scheduleBackgroundPlaybackRecovery() {
-            guard settings.backgroundAudioEnabled else { return }
-
-            beginBackgroundRecoveryTask()
-            AudioSessionManager.shared.startTransitionKeepAlive(maxDuration: 2.8)
-
-            backgroundResumeWorkItems.forEach { $0.cancel() }
-            backgroundResumeWorkItems.removeAll()
-
-            // Native RunLoop checks across the lock-screen transition window.
-            // Stops immediately as soon as <video> confirms "playing".
-            let delays: [TimeInterval] = [0.08, 0.28, 0.60, 1.05, 1.60, 2.20]
-            for (index, delay) in delays.enumerated() {
-                let isLast = index == delays.count - 1
-                let item = DispatchWorkItem { [weak self] in
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        self.webView?.evaluateJavaScript(
-                            "window.__hmTubeEnsureBackgroundPlay ? window.__hmTubeEnsureBackgroundPlay() : 'stopped';"
-                        ) { [weak self] result, _ in
-                            Task { @MainActor [weak self] in
-                                guard let self else { return }
-                                let status = (result as? String) ?? "stopped"
-                                if status == "playing" || status == "stopped" || isLast {
-                                    self.cancelBackgroundRecovery()
-                                }
-                            }
-                        }
-                    }
-                }
-                backgroundResumeWorkItems.append(item)
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
-            }
-        }
-
-        private func setupLifecycleObservers() {
-            let nc = NotificationCenter.default
-
-            // Fires IMMEDIATELY when pressing the Lock button, BEFORE WebKit auto-pauses <video>.
-            let resignObserver = nc.addObserver(
-                forName: UIApplication.willResignActiveNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self, self.settings.backgroundAudioEnabled else { return }
-                    if self.isMediaPlaying {
-                        self.beginBackgroundRecoveryTask()
-                        AudioSessionManager.shared.startTransitionKeepAlive(maxDuration: 2.8)
-                    }
+                    guard let self else { return }
                     self.webView?.evaluateJavaScript(
-                        "window.__hmTubeWillBackground ? window.__hmTubeWillBackground() : false;"
+                        "window.__hmTubeEnsureBackgroundPlay ? window.__hmTubeEnsureBackgroundPlay() : 'stopped';"
                     ) { [weak self] result, _ in
                         Task { @MainActor [weak self] in
                             guard let self else { return }
-                            if let playing = result as? Bool, playing {
-                                self.isMediaPlaying = true
-                                self.beginBackgroundRecoveryTask()
-                                AudioSessionManager.shared.startTransitionKeepAlive(maxDuration: 2.8)
+                            let status = (result as? String) ?? "stopped"
+                            if status == "playing" || status == "stopped" || isLast {
+                                self.cancelBackgroundRecovery()
                             }
                         }
                     }
                 }
             }
+            backgroundResumeWorkItems.append(item)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+        }
+    }
+    #endif
 
-            let bgObserver = nc.addObserver(
-                forName: UIApplication.didEnterBackgroundNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    if self.settings.backgroundAudioEnabled || self.settings.pipEnabled {
-                        AudioSessionManager.shared.activateForBackground()
+    private func setupLifecycleObservers() {
+        let nc = NotificationCenter.default
+
+        #if os(iOS)
+        let resignObserver = nc.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.settings.backgroundAudioEnabled else { return }
+                if self.isMediaPlaying {
+                    self.beginBackgroundRecoveryTask()
+                    AudioSessionManager.shared.startTransitionKeepAlive(maxDuration: 2.8)
+                }
+                self.webView?.evaluateJavaScript(
+                    "window.__hmTubeWillBackground ? window.__hmTubeWillBackground() : false;"
+                ) { [weak self] result, _ in
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if let playing = result as? Bool, playing {
+                            self.isMediaPlaying = true
+                            self.beginBackgroundRecoveryTask()
+                            AudioSessionManager.shared.startTransitionKeepAlive(maxDuration: 2.8)
+                        }
                     }
-                    if self.settings.backgroundAudioEnabled && self.isMediaPlaying {
-                        self.scheduleBackgroundPlaybackRecovery()
-                    }
                 }
-            }
-
-            let activeObserver = nc.addObserver(
-                forName: UIApplication.didBecomeActiveNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    self.cancelBackgroundRecovery()
-                    self.webView?.evaluateJavaScript(
-                        "window.__hmTubeHandleForeground && window.__hmTubeHandleForeground();",
-                        completionHandler: nil
-                    )
-                }
-            }
-
-            let fgObserver = nc.addObserver(
-                forName: UIApplication.willEnterForegroundNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.cancelBackgroundRecovery()
-                    self?.webView?.evaluateJavaScript(
-                        "window.__hmTubeHandleForeground && window.__hmTubeHandleForeground();",
-                        completionHandler: nil
-                    )
-                }
-            }
-
-            let resumeObserver = nc.addObserver(
-                forName: .hmTubeShouldResumePlayback,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self, self.settings.backgroundAudioEnabled else { return }
-                    self.webView?.evaluateJavaScript(
-                        "window.__hmTubeResumePlayback && window.__hmTubeResumePlayback();",
-                        completionHandler: nil
-                    )
-                }
-            }
-
-            notificationObservers = [resignObserver, bgObserver, activeObserver, fgObserver, resumeObserver]
-        }
-
-        private func setupRemoteCommands() {
-            let commandCenter = MPRemoteCommandCenter.shared()
-            commandCenter.playCommand.isEnabled = true
-            commandCenter.pauseCommand.isEnabled = true
-            commandCenter.togglePlayPauseCommand.isEnabled = true
-
-            let playTarget = commandCenter.playCommand.addTarget { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.isMediaPlaying = true
-                    self?.webView?.evaluateJavaScript(
-                        "window.__hmTubeRemotePlay && window.__hmTubeRemotePlay();",
-                        completionHandler: nil
-                    )
-                }
-                return .success
-            }
-
-            let pauseTarget = commandCenter.pauseCommand.addTarget { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.isMediaPlaying = false
-                    self?.cancelBackgroundRecovery()
-                    self?.webView?.evaluateJavaScript(
-                        "window.__hmTubeRemotePause && window.__hmTubeRemotePause();",
-                        completionHandler: nil
-                    )
-                }
-                return .success
-            }
-
-            let toggleTarget = commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    self?.webView?.evaluateJavaScript(
-                        "window.__hmTubeTogglePlayPause && window.__hmTubeTogglePlayPause();",
-                        completionHandler: nil
-                    )
-                }
-                return .success
-            }
-
-            remoteCommandTargets = [
-                (commandCenter.playCommand, playTarget),
-                (commandCenter.pauseCommand, pauseTarget),
-                (commandCenter.togglePlayPauseCommand, toggleTarget)
-            ]
-        }
-
-        // MARK: - WKScriptMessageHandler
-
-        func userContentController(
-            _ userContentController: WKUserContentController,
-            didReceive message: WKScriptMessage
-        ) {
-            guard message.name == YouTubeScripts.messageHandlerName,
-                  let body = message.body as? [String: Any],
-                  let type = body["type"] as? String
-            else { return }
-
-            switch type {
-            case "playbackState":
-                if let playing = body["playing"] as? Bool {
-                    isMediaPlaying = playing
-                }
-
-            case "adBlocked":
-                let count = body["count"] as? Int ?? 1
-                settings.recordBlockedAd(count: count)
-
-            case "videoChanged":
-                let videoId = (body["videoId"] as? String) ?? ""
-                currentVideoId = videoId.isEmpty ? nil : videoId
-                if !videoId.isEmpty {
-                    fetchAndInjectSponsorSegments(for: videoId)
-                }
-
-            case "videoEnded":
-                isMediaPlaying = false
-                sleepTimer.handleVideoEnded()
-
-            case "sponsorSkipped":
-                settings.recordSkippedSponsor(count: 1)
-
-            case "pipStatus":
-                let active = body["active"] as? Bool ?? false
-                store.isPiPActive = active
-                if let msg = body["message"] as? String, !msg.isEmpty {
-                    store.showToast(msg)
-                }
-
-            default:
-                break
             }
         }
 
-        // MARK: - WKNavigationDelegate
+        let bgObserver = nc.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.settings.backgroundAudioEnabled || self.settings.pipEnabled {
+                    AudioSessionManager.shared.activateForBackground()
+                }
+                if self.settings.backgroundAudioEnabled && self.isMediaPlaying {
+                    self.scheduleBackgroundPlaybackRecovery()
+                }
+            }
+        }
 
-        func webView(
-            _ webView: WKWebView,
-            decidePolicyFor navigationAction: WKNavigationAction,
-            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
-        ) {
-            guard let url = navigationAction.request.url else {
-                decisionHandler(.allow)
-                return
+        let activeObserver = nc.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.cancelBackgroundRecovery()
+                self.webView?.evaluateJavaScript(
+                    "window.__hmTubeHandleForeground && window.__hmTubeHandleForeground();",
+                    completionHandler: nil
+                )
+            }
+        }
+
+        let fgObserver = nc.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.cancelBackgroundRecovery()
+                self?.webView?.evaluateJavaScript(
+                    "window.__hmTubeHandleForeground && window.__hmTubeHandleForeground();",
+                    completionHandler: nil
+                )
+            }
+        }
+
+        let resumeObserver = nc.addObserver(
+            forName: .hmTubeShouldResumePlayback,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.settings.backgroundAudioEnabled else { return }
+                self.webView?.evaluateJavaScript(
+                    "window.__hmTubeResumePlayback && window.__hmTubeResumePlayback();",
+                    completionHandler: nil
+                )
+            }
+        }
+
+        notificationObservers = [resignObserver, bgObserver, activeObserver, fgObserver, resumeObserver]
+        #elseif os(macOS)
+        let hideObserver = nc.addObserver(
+            forName: NSApplication.didHideNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.settings.backgroundAudioEnabled, self.isMediaPlaying else { return }
+                self.webView?.evaluateJavaScript(
+                    "window.__hmTubeEnsureBackgroundPlay && window.__hmTubeEnsureBackgroundPlay();",
+                    completionHandler: nil
+                )
+            }
+        }
+
+        let activeObserver = nc.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.webView?.evaluateJavaScript(
+                    "window.__hmTubeHandleForeground && window.__hmTubeHandleForeground();",
+                    completionHandler: nil
+                )
+            }
+        }
+
+        notificationObservers = [hideObserver, activeObserver]
+        #endif
+    }
+
+    private func setupRemoteCommands() {
+        let commandCenter = MPRemoteCommandCenter.shared()
+        commandCenter.playCommand.isEnabled = true
+        commandCenter.pauseCommand.isEnabled = true
+        commandCenter.togglePlayPauseCommand.isEnabled = true
+
+        let playTarget = commandCenter.playCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.isMediaPlaying = true
+                self?.webView?.evaluateJavaScript(
+                    "window.__hmTubeRemotePlay && window.__hmTubeRemotePlay();",
+                    completionHandler: nil
+                )
+            }
+            return .success
+        }
+
+        let pauseTarget = commandCenter.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.isMediaPlaying = false
+                #if os(iOS)
+                self?.cancelBackgroundRecovery()
+                #endif
+                self?.webView?.evaluateJavaScript(
+                    "window.__hmTubeRemotePause && window.__hmTubeRemotePause();",
+                    completionHandler: nil
+                )
+            }
+            return .success
+        }
+
+        let toggleTarget = commandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.webView?.evaluateJavaScript(
+                    "window.__hmTubeTogglePlayPause && window.__hmTubeTogglePlayPause();",
+                    completionHandler: nil
+                )
+            }
+            return .success
+        }
+
+        remoteCommandTargets = [
+            (commandCenter.playCommand, playTarget),
+            (commandCenter.pauseCommand, pauseTarget),
+            (commandCenter.togglePlayPauseCommand, toggleTarget)
+        ]
+    }
+
+    // MARK: - WKScriptMessageHandler
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
+        guard message.name == YouTubeScripts.messageHandlerName,
+              let body = message.body as? [String: Any],
+              let type = body["type"] as? String
+        else { return }
+
+        switch type {
+        case "playbackState":
+            if let playing = body["playing"] as? Bool {
+                isMediaPlaying = playing
             }
 
-            let scheme = (url.scheme ?? "").lowercased()
-            if scheme == "about" || scheme == "blob" || scheme == "data" {
-                decisionHandler(.allow)
-                return
+        case "adBlocked":
+            let count = body["count"] as? Int ?? 1
+            settings.recordBlockedAd(count: count)
+
+        case "videoChanged":
+            let videoId = (body["videoId"] as? String) ?? ""
+            currentVideoId = videoId.isEmpty ? nil : videoId
+            if !videoId.isEmpty {
+                fetchAndInjectSponsorSegments(for: videoId)
             }
 
-            if scheme != "http" && scheme != "https" {
-                decisionHandler(.cancel)
-                return
+        case "videoEnded":
+            isMediaPlaying = false
+            sleepTimer.handleVideoEnded()
+
+        case "sponsorSkipped":
+            settings.recordSkippedSponsor(count: 1)
+
+        case "pipStatus":
+            let active = body["active"] as? Bool ?? false
+            store.isPiPActive = active
+            if let msg = body["message"] as? String, !msg.isEmpty {
+                store.showToast(msg)
             }
 
-            if navigationAction.targetFrame?.isMainFrame == true,
-               let host = url.host?.lowercased(),
-               !isAllowedInAppHost(host) {
-                UIApplication.shared.open(url)
-                decisionHandler(.cancel)
-                return
-            }
+        default:
+            break
+        }
+    }
 
+    // MARK: - WKNavigationDelegate
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        guard let url = navigationAction.request.url else {
             decisionHandler(.allow)
+            return
         }
 
-        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-            store.loadErrorMessage = nil
+        let scheme = (url.scheme ?? "").lowercased()
+        if scheme == "about" || scheme == "blob" || scheme == "data" {
+            decisionHandler(.allow)
+            return
         }
 
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            handleLoadError(error)
+        if scheme != "http" && scheme != "https" {
+            decisionHandler(.cancel)
+            return
         }
 
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            handleLoadError(error)
+        if navigationAction.targetFrame?.isMainFrame == true,
+           let host = url.host?.lowercased(),
+           !isAllowedInAppHost(host) {
+            openExternalURL(url)
+            decisionHandler(.cancel)
+            return
         }
 
-        private func handleLoadError(_ error: Error) {
-            let nsError = error as NSError
-            if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
-                return
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        store.loadErrorMessage = nil
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        handleLoadError(error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        handleLoadError(error)
+    }
+
+    private func handleLoadError(_ error: Error) {
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+            return
+        }
+        if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 {
+            return
+        }
+        store.loadErrorMessage = error.localizedDescription
+    }
+
+    // MARK: - WKUIDelegate
+
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+            if let host = url.host?.lowercased(), isAllowedInAppHost(host) {
+                webView.load(YouTubeWebViewStore.makeRequest(url: url))
+            } else {
+                openExternalURL(url)
             }
-            if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 {
-                return
-            }
-            store.loadErrorMessage = error.localizedDescription
         }
+        return nil
+    }
 
-        // MARK: - WKUIDelegate
+    private func openExternalURL(_ url: URL) {
+        #if os(iOS)
+        UIApplication.shared.open(url)
+        #elseif os(macOS)
+        NSWorkspace.shared.open(url)
+        #endif
+    }
 
-        func webView(
-            _ webView: WKWebView,
-            createWebViewWith configuration: WKWebViewConfiguration,
-            for navigationAction: WKNavigationAction,
-            windowFeatures: WKWindowFeatures
-        ) -> WKWebView? {
-            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-                if let host = url.host?.lowercased(), isAllowedInAppHost(host) {
-                    webView.load(YouTubeWebViewStore.makeRequest(url: url))
-                } else {
-                    UIApplication.shared.open(url)
-                }
-            }
-            return nil
-        }
-
-        private func isAllowedInAppHost(_ host: String) -> Bool {
-            Self.allowedInAppDomains.contains { domain in
-                host == domain || host.hasSuffix("." + domain)
-            }
+    private func isAllowedInAppHost(_ host: String) -> Bool {
+        Self.allowedInAppDomains.contains { domain in
+            host == domain || host.hasSuffix("." + domain)
         }
     }
 }
